@@ -14,7 +14,7 @@ import subprocess
 import sys
 
 FORBIDDEN_TEXT = [
-    (re.compile(r"~"), "absolute macOS home path"),
+    (re.compile(r"/Users/[A-Za-z0-9._@-]+"), "absolute macOS home path"),
     (re.compile(r"[A-Za-z]:\\Users\\[A-Za-z0-9_@-][A-Za-z0-9._@-]*", re.I), "absolute Windows home path"),
     (re.compile(r"/home/[a-z][a-z0-9_-]+/"), "absolute Linux home path"),
     (re.compile(r"m10s", re.I), "employer-domain user name"),

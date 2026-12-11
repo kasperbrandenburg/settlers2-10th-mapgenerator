@@ -41,11 +41,13 @@ find "$TMP" \( -name '*.swd' -o -name '.DS_Store' -o -name '__pycache__' \) -pru
 python3 - "$TMP" <<'PY'
 import os, re, sys
 root = sys.argv[1]
-rx = [(re.compile(r"~/\s`'\"]+/"), "~/"), (re.compile(r"~/\s`'\"]+"), "~")]
+rx = [(re.compile(r"/Users/[^/\s`'\"]+/"), "~/"), (re.compile(r"/Users/[^/\s`'\"]+"), "~")]
 n = 0
 for d, _, files in os.walk(root):
     for f in files:
         p = os.path.join(d, f)
+        if os.path.relpath(p, root) in ("tools/release/scan_public.py", "tools/release/export_public.sh"):
+            continue  # they define the patterns; rewriting them would break the scanner
         try:
             b = open(p, "rb").read()
         except OSError:
@@ -63,7 +65,7 @@ print(f"sanitised {n} file(s)")
 PY
 
 # 3. gate: nothing that must not be public may remain
-python3 "$SRC/tools/release/scan_public.py" "$TMP"
+python3 "$TMP/tools/release/scan_public.py" "$TMP"
 
 # 4. identity: repo-local config + environment (the global/includeIf configuration of this computer must never be used)
 git -C "$PUB" config user.name "$IDENTITY_NAME"
@@ -103,7 +105,7 @@ Co-authored-by: Copilot App <223556219+Copilot@users.noreply.github.com>"
 fi
 
 # 6. scan the public repository itself, history included
-python3 "$SRC/tools/release/scan_public.py" "$PUB" --git --identity "$IDENTITY_NAME <>"
+python3 "$PUB/tools/release/scan_public.py" "$PUB" --git --identity "$IDENTITY_NAME <>"
 echo
 git -C "$PUB" log --format='%h  author=[%an <%ae>]  committer=[%cn <%ce>]  %s' | head -5
 echo
