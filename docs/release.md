@@ -93,7 +93,7 @@ Behaves differently while private: Actions run (private-repo minutes), releases/
 | 9 | Private history backed up as a git bundle outside both repositories | ✅ `~/Documents/s2-experiments/backup/` |
 | 10 | GitHub settings: *Settings → Emails*: **Keep my email addresses private** and **Block command line pushes that expose my email** | ⏳ owner |
 | 11 | Force-push of the clean history (replaces GitHub's initial commit) | ⏳ owner |
-| 12 | Check the first CI run is green (Actions tab); fix and push if not | ⏳ (first run failed: actions/checkout@v4 cannot fetch from the SHA-256 repository; fixed with checkout@v6) |
+| 12 | Check the first CI run is green (Actions tab); fix and push if not | ✅ 2026-12-11: first runs failed (actions/checkout@v4 cannot fetch from the SHA-256 repository → v6; the exporter had rewritten the scanner's own regex → fixed), then green; pre-release `v0.1.0-rc.1` published by the release workflow (6 archives + `SHA256SUMS`, darwin-arm64 archive downloaded, checksum and 12/12 golden CLI hashes verified) |
 | 13 | Tag `v0.1.0`, watch the release workflow, test a downloaded archive | ⏳ owner |
 | 14 | Optional: repository description/topics, enable Discussions, branch protection, Dependabot for actions | ⏳ owner |
 

@@ -71,7 +71,7 @@ jobs:
         run: |
           ver="${GIT_TAG#v}"
           base="${ver%%-*}"   # v0.1.0-rc.1 uses the 0.1.0 section of the changelog
-          awk -v v="$base" 'BEGIN{p="^## \\[" v "\\]"} $0 ~ p {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md > notes.md
+          awk -v v="$base" 'BEGIN{p="^## \\[" v "\\]"} $0 ~ p {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md | grep -v -E '^\\[[^]]+\\]: http' > notes.md
           [ -s notes.md ] || echo "Release $ver" > notes.md
           {
             case "$ver" in *-*) echo; echo "> **Pre-release ($ver):** for testing; the final $base may differ. The Windows and Linux binaries have not been runtime-tested by the author yet." ;; esac
