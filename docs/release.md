@@ -36,7 +36,7 @@ on darwin/arm64 and on darwin/amd64 (Rosetta)**, the same hashes as the Python o
 GitHub-hosted minutes of a **private** repository count against the free quota (2000 min/month on the Free plan) with multipliers **Linux 1x, Windows 2x, macOS 10x**; public repositories are free.
 `ci.yml` therefore uses Linux for everything, Windows only for pushes to `main` and manual runs (not pull requests), no macOS runner, path filters (docs-only changes run nothing),
 `concurrency` (a newer push cancels the older run), the Go build cache, `go test -short` on pushes (the full suites: *Actions → CI → Run workflow*, and always in the release workflow)
-and a parallel `--quick` Python golden check (maps up to 125x125). arm64 determinism (Go may fuse multiply-add on arm64) is covered by running the arm64 golden test under `qemu-aarch64-static` on Linux.
+and a parallel `--quick` Python golden check (maps up to 125x125). arm64 determinism (Go may fuse multiply-add on arm64) is covered by running the arm64 golden test under `qemu-aarch64` on Linux.
 Cross-OS identity is therefore checked by golden hashes on Linux amd64, Linux arm64 (emulated) and Windows in CI, and on macOS arm64 + amd64 (Rosetta) locally by the maintainer.
 Roadmap: once the repository is public (free runners) a macOS job (full suite, instance-file/open-browser paths, `lipo` universal binary) can be added.
 

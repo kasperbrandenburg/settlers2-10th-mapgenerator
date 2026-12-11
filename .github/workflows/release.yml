@@ -31,10 +31,10 @@ jobs:
 
       - name: Golden hashes on arm64 under qemu
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq qemu-user-static
+          sudo apt-get update -qq && sudo apt-get install -y -qq qemu-user
           cd app/internal/gen
           CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go test -c -o /tmp/gen.arm64.test .
-          qemu-aarch64-static /tmp/gen.arm64.test -test.run 'TestGolden'
+          qemu-aarch64 /tmp/gen.arm64.test -test.run 'TestGolden'
 
       - name: Build release archives
         env:
