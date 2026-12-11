@@ -1,0 +1,13 @@
+# 0011 — The app: Go single binary with an embedded local web UI; standalone writer; deterministic oracle v5
+**Status:** proposed 2026-11-27 (kick-off requested by the user; reversible, decided by the agent against the hard requirements — the user may overrule the UI shell). Details: [`../app-design.md`](../app-design.md).
+**Context:** The user wants an app with sliders, a live preview, terrain types, fair themed presets (Gold Rush, In the Woods), as a cross-platform executable (R1) that creates stable maps loadable in the original editor (not a replacement).
+**Decision:**
+1. **Stack:** Go (pure, `CGO_ENABLED=0`) binary that serves an embedded HTML/JS UI on localhost and opens the browser; preview rendered from the generator's own layers; CLI/headless modes in the same binary. Verified here: cross-compiles to windows/linux/darwin × amd64/arm64. Wails/WebView is a possible later shell; Fyne/Gio/Rust/egui/Electron rejected (cgo/toolchain/runtime cost).
+2. **No game files at run time:** a from-scratch `.s2m` writer built from format constants (all headers are constants; only dimensions, counts, starts, name, map id vary) — first in the Python oracle (byte-identical to the template path), then Go.
+3. **Determinism:** oracle **algorithm v5** replaces Mersenne Twister and libm with a SplitMix64 PRNG and `+ − × ÷ √ floor` math (polynomials/tables for the rest); Go avoids FMA fusion; golden hashes verified on arm64 and amd64.
+4. **Fairness is a hard constraint:** symmetric construction + measured report + reject/repair; sliders never disable it.
+5. **Presets as data** (slider defaults + stage options) so themes are cheap to add.
+**Consequences:** the earlier outputs (`m1v4_*`) were produced by algorithm v4 and remain valid test maps but are not reproduced by v5; the Python oracle stays the executable spec; new golden fixtures per algo version; Go 1.20 remains only for the Wine test driver.
+
+## Addendum 2026-11-27 (user decision on U12)
+The user stressed the app is for non-technical users and "has to work cross-platform, so a binary solution sounds good". Consequences: the **single binary is the product**; the embedded local-server + browser UI is the first slice only; **native-window shell next** (Wails/system WebView), WASM web version optional and not prioritised. To keep this open, the UI talks to the generator through a thin API with interchangeable backends (HTTP now, in-process WASM/Wails later), without external dependencies; the first slice is made normie-friendly (127.0.0.1 only, free port, single instance, Quit button + idle exit, `-H windowsgui`, friendly errors). Details and packaging notes (unsigned-binary warnings, signing as a later item): `../app-design.md` §9.

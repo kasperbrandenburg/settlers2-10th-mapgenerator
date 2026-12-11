@@ -1,0 +1,23 @@
+# 0018 — Stable generation: a slider changes only what it governs (IMPLEMENTED 2026-12-10, algo v8)
+**Context (user, 2026-12-10):** *"when changing properties on the map, such as ore density or island sizes, not to fully regenerate the map and main island. Sometimes the main island feels really good and would only need a few tweaks."*
+
+**Findings (measured with `tools/s2m_stability.py`, ADR numbers in `docs/rules/stable-generation.md`):** the pipeline was already mostly position-hashed (ore, trees, fish, doodads threshold a fixed hash or noise field, so they were nested), but four things moved the main land or its objects when an unrelated slider changed:
+1. **Seafaring islands:** the island-size slider changed the placement test of every island (and the sea-floor term of the whole terrain), the home-land radius was chosen by "do the islands fit?" with the user's own island sliders, and the slope limiter spread the island profile over the mountains of the home land (island size 50→90 changed 15 % of the home nodes in the first check and, with the island radius and placement changes, 68 % of the rocks in the 20-step table).
+2. **Rocks and animals:** greedy placement with a blocking list - the number of home clumps decided which extra clumps found room (so the extras shuffled when the rock slider moved, and mountain changes moved rocks 38-50 %), and animals followed the *actual* trees, so every tree slider moved the animals.
+3. **Start clearing** changed the home-land radius in Seafaring.
+4. No way to re-roll one part: only the whole seed.
+
+**Decision**
+- **Independent streams + part re-rolls:** every stage already has its own hashed stream (`stage_seed(seed, stage)`). A config now has `rolls: {group: number}`; a roll mixes into the streams of that group only (`sseed(cfg, stage)` / Go `cfg.sseed`). Groups: `land` (terrain, detail, mountains, patterns), `islands`, `harbors`, `ore`, `forest`, `stones`, `animals`, `decor` (doodads, fish). Roll 0 = the plain seed, so a config without rolls is as before. UI: one dice per group ("re-roll only ..."), "back to the seed", and the seed dice resets all rolls. CLI `--roll group=N`.
+- **Nested sampling:** rocks and animals are computed for the largest slider value and the slider takes a *prefix* of the placement order (extras never depend on how many home groups are active); animals use the forest as it looks at the default tree settings and no longer avoid single trees when choosing a group centre. Result: raising ore, rocks, animals, fish, decoration or trees keeps 100 % of what was there (test).
+- **Islands as a separate field:** the Seafaring terrain is two fields - the home land (with all its slope limiting) and the neutral islands (own profile, own slope limiting) - merged with `max` after both are final; islands are placed with a fixed assumed radius, so the island-size slider only changes the drawn size; the home-land radius is decided with the default island sliders and a fixed floor (14), so the island sliders and the start clearing never reshape the home land. Island radius range 7-14 (was 7-16); 2 players from size 121, 4 from 201.
+- **Fairness gates unchanged**; there are no fairness repair steps in the generator (a failing seed is rejected and "Find a fair seed" tries the next), so there is nothing incremental to add there.
+- **UI "Highlight what changed since the last map":** the preview paints nodes whose terrain, height, trees, rocks, animals or goods differ from the previous generation (magenta) and shows the changed share.
+
+**Compatibility:** algo **v8** changes rocks, animals and Seafaring maps; maps of v7 are not reproducible by v8 (the old algorithm is not kept; the algo is in the saved `_fairness.json`). Terrain, ore, trees, fish and doodads of the non-Seafaring layouts are unchanged for the same seed (goldens 1-39 keep their terrain; hashes changed only through rocks/animals).
+
+**Algo v9 (2026-12-10)** adds the harbour-pad zone: trees, rocks and animals avoid 8 nodes round a pad (only Seafaring maps change; nested sampling and the stability numbers are unaffected).
+
+**Algo v10 (2026-12-11)** places harbour pads in every layout (separate `harbors` stream/roll group; only pads and their 8-node zones change when the harbour sliders move) and deepens every large sea in every layout; v9 maps are not reproducible.
+
+**Honest limits:** the layers a slider governs change by design (a *larger* ore slider adds ore: similarity = old/new); sliders that reshape the world (water, ruggedness, coast, mountains, mountain size) still change the land; animals still shift a little when trees change (members need a free node); rocks near mountains follow the mountain slider ("mostly beside mountains").

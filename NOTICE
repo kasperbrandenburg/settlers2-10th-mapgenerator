@@ -1,0 +1,17 @@
+Settlers II 10th Anniversary map generator (settlers2-10th-mapgenerator)
+Copyright 2026 Kasper Brandenburg
+
+This product includes software developed by the authors of this repository.
+If you use, modify or redistribute this work, you must retain this NOTICE file
+(Apache License 2.0, section 4(d)) and give credit as follows:
+
+    "Based on the Settlers II 10th Anniversary map generator by Kasper Brandenburg"
+    (source: https://github.com/kasperbrandenburg/settlers2-10th-mapgenerator)
+
+Third-party material and independent re-implementations (details: docs/05-existing-tools-and-projects.md):
+  - The .s2m container method (key derivation, LZSS variant) follows the MIT-licensed
+    S2-modders/S2-10th-Anniversary-decrypter; tools/s2m_container.py (and its Go port app/internal/container) is an independent re-implementation.
+  - Payload structure facts were cross-checked against S2-modders/s2-map-format (no licence; facts only, no code copied).
+  - No code from GPL projects (Return to the Roots / s25client, libsiedler2) is included.
+  - "The Settlers" and "The Settlers II 10th Anniversary" are trademarks/works of their respective owners; this project
+    contains no game assets and is not affiliated with them.

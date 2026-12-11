@@ -1,0 +1,71 @@
+name: Release
+
+# Runs when a version tag is pushed (git tag v0.1.0 && git push origin v0.1.0): tests, cross-compiles all platforms, packs archives with
+# SHA256SUMS and publishes a GitHub release with the notes from CHANGELOG.md. Nothing is signed or notarised (see docs/release.md).
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-latest   # a Mac is needed for `lipo` (universal macOS binary); Go cross-compiles the rest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Test (Go) and verify the Python oracle
+        run: |
+          cd app && go vet ./... && go test ./...
+          cd .. && python3 tools/s2m_golden.py
+
+      - name: Build release archives
+        env:
+          GIT_TAG: ${{ github.ref_name }}
+        run: |
+          export VERSION="${GIT_TAG#v}"
+          export SOURCE_DATE_EPOCH="$(git log -1 --pretty=%ct)"
+          sh app/build.sh
+
+      - name: Smoke test the macOS binary built here
+        run: |
+          bin=app/dist/bin/s2mapgen-darwin-arm64
+          "$bin" --version
+          out="$(mktemp -d)"
+          "$bin" generate "$out" --seed 1 --preset islands --hash | tail -3
+          ls "$out"
+
+      - name: Release notes from CHANGELOG.md
+        env:
+          GIT_TAG: ${{ github.ref_name }}
+        run: |
+          ver="${GIT_TAG#v}"
+          awk -v v="$ver" 'BEGIN{p="^## \\[" v "\\]"} $0 ~ p {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md > notes.md
+          [ -s notes.md ] || echo "Release $ver" > notes.md
+          {
+            echo
+            echo "### Downloads"
+            echo "Pick the archive for your system (\`windows\` .zip; \`linux\`/\`darwin\` .tar.gz; \`darwin-universal\` runs on Intel and Apple-silicon Macs) and check it against \`SHA256SUMS\`."
+            echo
+            echo "**The binaries are not code-signed.** macOS: right-click → Open, or \`xattr -d com.apple.quarantine s2mapgen\`. Windows: SmartScreen → More info → Run anyway."
+          } >> notes.md
+          cat notes.md
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GIT_TAG: ${{ github.ref_name }}
+        run: |
+          flags=""
+          case "$GIT_TAG" in *-*) flags="--prerelease" ;; esac
+          gh release create "$GIT_TAG" app/dist/release/* --title "s2mapgen ${GIT_TAG#v}" --notes-file notes.md $flags

@@ -1,0 +1,95 @@
+# Release guide and pre-publication checklist
+
+## 1. What a release is
+`git tag vX.Y.Z && git push origin vX.Y.Z` triggers `.github/workflows/release.yml`, which on a macOS runner (needed for `lipo`)
+1. runs `go vet`, `go test` (including byte-for-byte parity with the Python oracle) and the oracle's golden check,
+2. builds with `sh app/build.sh` (pure Go, `CGO_ENABLED=0`, `-trimpath`, version/commit/date injected with `-ldflags`),
+3. smoke-tests the macOS binary (`--version`, one `generate`),
+4. writes the release notes from the matching section of `CHANGELOG.md` plus the download/unsigned-binary notes,
+5. creates the GitHub release with all archives and `SHA256SUMS` (a tag with a `-` such as `v0.2.0-rc1` becomes a pre-release).
+
+| Archive | Contents |
+|---|---|
+| `s2mapgen-X.Y.Z-windows-amd64.zip`, `-windows-arm64.zip` | `s2mapgen.exe`, LICENSE, NOTICE, README.md, CHANGELOG.md |
+| `s2mapgen-X.Y.Z-linux-amd64.tar.gz`, `-linux-arm64.tar.gz` | `s2mapgen`, LICENSE, NOTICE, README.md, CHANGELOG.md |
+| `s2mapgen-X.Y.Z-darwin-amd64.tar.gz`, `-darwin-arm64.tar.gz` | same, single architecture |
+| `s2mapgen-X.Y.Z-darwin-universal.tar.gz` | one binary for Intel and Apple-silicon Macs (`lipo`) |
+| `SHA256SUMS` | checksums of all archives (`shasum -a 256 -c SHA256SUMS`) |
+
+The Wine/editor automation driver (`tools/winedriver`, needs Go 1.20) is never built or shipped. The Windows binaries use the console subsystem: double-clicking opens a console window that stays open
+while the generator runs (a hidden-console build would make `s2mapgen generate` print nothing in a terminal; it is on the roadmap).
+
+**Version numbers:** Semantic Versioning, `0.x` until the settings and the algorithm settle. Bump the generator algorithm (`ALGO`/`Algo`) whenever existing seeds change and say so in the changelog.
+**Go policy:** `app/go.mod` says `go 1.22` (language minimum, built and vetted with Go 1.22.12 in CI; note that test binaries of Go 1.22 abort on current macOS, so macOS CI uses the stable toolchain); releases are built with the current stable Go.
+
+## 2. Local build and verification (done 2026-12-11 on an Apple-silicon Mac)
+```
+cd app && VERSION=0.1.0-test sh build.sh          # all six targets + universal macOS + archives + SHA256SUMS in app/dist (git-ignored)
+python3 tools/release/golden_cli_check.py app/dist/bin/s2mapgen-darwin-arm64 12
+python3 tools/release/golden_cli_check.py app/dist/bin/s2mapgen-darwin-amd64 12 --arch x86_64     # Rosetta
+```
+Results: every target builds; `file` reports Mach-O arm64 / x86_64 / universal, ELF 64-bit statically linked (amd64, arm64) and PE32+ console executables (amd64, arm64);
+`--version` works on arm64, on x86_64 through Rosetta and on the universal binary; **12 of 12 golden configurations (classic, layouts, rotation, seafaring, harbours, rolls) produce identical SHA-256 hashes
+on darwin/arm64 and on darwin/amd64 (Rosetta)**, the same hashes as the Python oracle; the arm64 binary starts the server and `/api/info` answers (version, commit, algo, credit).
+**Not runtime-tested here: the Windows and Linux executables** (cross-compiled, same code, static). Test request below.
+
+## 3. Unsigned binaries (documented, signing later)
+* **macOS Gatekeeper:** downloaded binaries are quarantined. Right-click → Open, or `xattr -d com.apple.quarantine ./s2mapgen`. Roadmap: Apple Developer ID signing + `notarytool` notarisation in the release workflow.
+* **Windows SmartScreen:** "Windows protected your PC" → *More info* → *Run anyway*. Roadmap: Authenticode signing (a certificate, or SignPath/Azure Trusted Signing for open source).
+* **Linux:** `chmod +x s2mapgen` if the archive tool dropped the executable bit.
+* Users can always verify `SHA256SUMS` or build from source.
+
+## 4. Windows (and Linux) test request
+Files (made with the same build script, version label `0.1.0-test`): `~/Documents/s2-experiments/app/dist/s2mapgen-0.1.0-test-windows-amd64.zip` (+ `SHA256SUMS`, `s2mapgen-0.1.0-test-linux-amd64.tar.gz`).
+Copy the zip to the Windows PC (USB stick, network share, or the LAN demo page) and check:
+1. Unzip; verify the checksum (`certutil -hashfile s2mapgen-0.1.0-test-windows-amd64.zip SHA256` equals the line in `SHA256SUMS`).
+2. Double-click `s2mapgen.exe` → SmartScreen warning (expected: *More info* → *Run anyway*) → a console window and the browser open the generator. Does the page look right (preview, sliders, About at the bottom)?
+3. In a terminal: `s2mapgen.exe --version` prints the version, credit and URL; `s2mapgen.exe generate %TEMP%\s2test --seed 1 --preset islands --hash` writes `.s2m` + `.bmp` and prints two hashes.
+   Expected output on every platform (algorithm v10): `sha256 s2m da686db8b4154fa040446392d9cff0fa1f3b3fed1df40b0c641a17112c6e93aa` and `sha256 bmp 77124a545d06b5275a1348153e3fc501dbedf335ddf97c4bf93a8d4e9f0e4b61`
+   (more thoroughly: `python3 tools/release/golden_cli_check.py s2mapgen.exe` where Python is installed).
+4. In the UI choose a layout, press **Export map** (it writes to `Documents\S2\maps`) and also try **Download**: do both files appear, does the game list the map, does it start, does the thumbnail show?
+5. Close the browser tab: the program should exit by itself after about a minute; **Quit** exits immediately.
+6. Optional: antivirus complaints, Windows on ARM (`windows-arm64`), a Linux box (`linux-amd64`: `tar xzf`, run, same checks).
+Report: OS version, what worked, what did not (text of any error).
+
+## 5. Pre-publication checklist (first release)
+| # | Item | Status |
+|---|---|---|
+| 1 | Publication audit (`docs/publication-audit.md`), decisions recorded | ✅ |
+| 2 | No game assets, maps, screenshots of game content, binaries, personal paths or e-mail addresses (`tools/release/scan_public.py`, tree + history) | ✅ scan passes on the public clone |
+| 3 | LICENSE (Apache-2.0, GitHub's text), NOTICE (name only), README with disclaimer and credits | ✅ |
+| 4 | CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, issue templates, CHANGELOG 0.1.0 | ✅ |
+| 5 | UI About box + `--version` | ✅ |
+| 6 | CI and release workflows written, YAML parsed; **not run** (they run on GitHub) | ✅ written / ⏳ first run |
+| 7 | Release build verified locally (darwin runs, golden parity arm64 + amd64, file types of windows/linux) | ✅ |
+| 8 | Windows/Linux binaries runtime-tested | ⏳ owner (section 4) |
+| 9 | Private history backed up as a git bundle outside both repositories | ✅ `~/Documents/s2-experiments/backup/` |
+| 10 | GitHub settings: *Settings → Emails*: **Keep my email addresses private** and **Block command line pushes that expose my email** | ⏳ owner |
+| 11 | Force-push of the clean history (replaces GitHub's initial commit) | ⏳ owner |
+| 12 | Check the first CI run is green (Actions tab); fix and push if not | ⏳ owner |
+| 13 | Tag `v0.1.0`, watch the release workflow, test a downloaded archive | ⏳ owner |
+| 14 | Optional: repository description/topics, enable Discussions, branch protection, Dependabot for actions | ⏳ owner |
+
+### Exact commands
+```
+# 0. once: GitHub → Settings → Emails: tick "Keep my email addresses private" and "Block command line pushes that expose my email"
+
+# 1. first publication: replace GitHub's initial commit with the clean single commit (the export script already built it locally)
+cd ~/git/personal/settlers2-10th-mapgenerator
+git log --format='%h author=[%an <%ae>] committer=[%cn <%ce>] %s'     # expect: Kasper Brandenburg <> twice, one commit
+git push --force-with-lease origin main
+
+# 2. wait for the CI run on GitHub (Actions tab) and check that it is green, then release:
+git tag -a v0.1.0 -m "s2mapgen 0.1.0"          # identity: the repo-local config (name only, empty e-mail) applies
+git push origin v0.1.0
+#    → release.yml tests, builds, writes the notes from CHANGELOG.md and publishes the release with the archives and SHA256SUMS
+```
+If GitHub rejects the empty e-mail (`<>`), tell the maintainer: the fallback is the noreply form `<id>+kasperbrandenburg@users.noreply.github.com` (needs your numeric GitHub user id) and the export is repeated.
+
+### Later updates (development stays in the private repository)
+```
+cd ~/git/personal/settler2-10y-mapgenerator        # commit your work first (only committed files are exported)
+tools/release/export_public.sh                      # sanitise + scan + one new commit in ~/git/personal/settlers2-10th-mapgenerator (never pushes)
+cd ~/git/personal/settlers2-10th-mapgenerator && git push origin main
+```
+`tools/release/export_public.sh --first` is only for the very first publication (it replaces the public history).

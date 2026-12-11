@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settlers II Map Generator</title>
+<style>
+  :root { --bg:#1d2229; --panel:#262d36; --line:#38424e; --text:#e8ecf1; --muted:#98a3b0; --acc:#d9a441; --ok:#58b368; --bad:#e5604f; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); }
+  header { display:flex; align-items:center; gap:12px; padding:10px 16px; background:#14181d; border-bottom:1px solid var(--line); }
+  header h1 { font-size:17px; margin:0; font-weight:600; flex:1; }
+  header .ver { color:var(--muted); font-size:12px; }
+  footer { max-width:1500px; margin:0 auto; padding:10px 16px 24px; color:var(--muted); font-size:12px; }
+  footer a { color:var(--muted); } footer .aboutbox { margin-top:8px; line-height:1.5; max-width:900px; }
+  footer summary { cursor:pointer; list-style:none; } footer summary::-webkit-details-marker { display:none; }
+  button { background:#3a4654; color:var(--text); border:1px solid #4a586a; border-radius:6px; padding:6px 12px; cursor:pointer; font:inherit; }
+  button:hover { background:#46556a; } button:disabled { opacity:.45; cursor:default; }
+  button.primary { background:var(--acc); color:#1b1405; border-color:#e8b955; font-weight:600; }
+  button.primary:hover { background:#e6b34f; }
+  main { display:grid; grid-template-columns: 330px minmax(320px,1fr) 320px; gap:12px; padding:12px; align-items:start; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px; }
+  .panel h2 { margin:0 0 8px; font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
+  label.row { display:grid; grid-template-columns: 92px 1fr; align-items:center; gap:8px; margin:6px 0; }
+  select, input[type=text], input[type=number] { width:100%; background:#1b2027; color:var(--text); border:1px solid var(--line); border-radius:5px; padding:5px 7px; font:inherit; }
+  .seedrow { display:flex; gap:6px; } .seedrow input { flex:1; }
+  .slider { margin:9px 0 3px; } .slider .top { display:flex; justify-content:space-between; }
+  .slider .top b { font-weight:500; } .slider .top span { color:var(--acc); font-variant-numeric: tabular-nums; }
+  .slider input { width:100%; accent-color:var(--acc); margin:2px 0 0; }
+  .slider .ends { display:flex; justify-content:space-between; color:var(--muted); font-size:11px; }
+  .group { margin-top:12px; padding-top:6px; border-top:1px solid var(--line); font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; }
+  #stage { text-align:center; position:sticky; top:8px; max-height:calc(100vh - 16px); overflow:auto; }
+  canvas { max-width:100%; max-height:calc(100vh - 210px); image-rendering: pixelated; background:#0e1318; border-radius:6px; }
+  #mini { margin:8px 0 0; padding:5px 10px; font-size:13px; } #mini .score { display:inline; margin-left:8px; font-size:12px; }
+  .layers { display:flex; flex-wrap:wrap; gap:4px 12px; justify-content:center; margin:8px 0 2px; color:var(--muted); }
+  .layers label { white-space:nowrap; } .legend { font-size:12px; color:var(--muted); margin-top:4px; }
+  .sw { display:inline-block; width:10px; height:10px; border-radius:2px; margin:0 3px 0 8px; vertical-align:-1px; }
+  .verdict { padding:8px 10px; border-radius:6px; font-weight:600; margin-bottom:8px; }
+  .verdict .score { font-weight:500; font-size:12px; margin-top:3px; } .verdict .cmp { font-weight:400; font-size:11px; opacity:.8; }
+  td.d.g { color:#8fe0a0; } td.d.a { color:#ffd479; } td.d.r { color:#ff9d8e; font-weight:600; }
+  .verdict.ok { background:#1f3a27; color:#8fe0a0; } .verdict.bad { background:#47241f; color:#ff9d8e; }
+  table { width:100%; border-collapse:collapse; font-variant-numeric: tabular-nums; } th, td { padding:3px 3px; font-size:12px; text-align:right; border-bottom:1px solid #313b46; }
+  th:first-child, td:first-child { text-align:left; color:var(--muted); font-weight:400; }
+  .stats { display:grid; grid-template-columns: 1fr auto; gap:2px 10px; margin-top:6px; } .stats div:nth-child(odd) { color:var(--muted); }
+  .note { color:var(--muted); font-size:12px; margin-top:8px; } .problem { color:#ff9d8e; font-size:12px; margin:2px 0; }
+  #toast { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); background:#14181d; border:1px solid var(--line); padding:10px 16px; border-radius:8px; max-width:80vw; display:none; }
+  #toast.err { border-color:var(--bad); } #toast.ok { border-color:var(--ok); }
+  .exp { display:flex; gap:6px; margin-top:8px; } .exp input { flex:1; }
+  @media (max-width: 1100px) {
+    main { grid-template-columns: 1fr; }
+    #stage { order:-1; top:0; z-index:5; max-height:46vh; padding:6px; margin:-12px -12px 0; border-radius:0; border-width:0 0 1px; }
+    #stage canvas { max-height:30vh; } #stage .layers, #stage .legend, #stage #timing, #stage #thumbbox { display:none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Settlers II 10th Anniversary — Map Generator</h1>
+  <span class="ver" id="ver"></span>
+  <button id="quit" title="Close the generator">Quit</button>
+</header>
+<main>
+  <section class="panel" id="controls">
+    <h2>Map</h2>
+    <label class="row">Preset <select id="preset"></select></label>
+    <div class="note" id="presetHelp" style="margin:-2px 0 6px"></div>
+    <label class="row">Terrain <select id="terrain"></select></label>
+    <label class="row">Layout <select id="layout"></select></label>
+    <div class="note" id="layoutHelp" style="margin:-2px 0 6px"></div>
+    <label class="row">Players <select id="players"></select></label>
+    <label class="row">Size <select id="size"></select></label>
+    <label class="row">Seed <span class="seedrow"><input type="number" id="seed" min="0" max="4294967295"><button id="dice" title="Random seed">🎲</button></span></label>
+    <div class="note" style="margin:8px 0 4px"><b>Keep what you like.</b> Changing a slider only changes what it governs. To re-roll just one part of the map and keep the rest, use these dice (the seed dice above re-rolls everything):</div>
+    <div class="layers" id="rolls"></div>
+    <label style="display:block;margin:6px 0;font-size:13px"><input type="checkbox" id="showdiff"> Highlight what changed since the last map</label>
+    <label class="row">Name <input type="text" id="name" maxlength="60"></label>
+    <div id="sliders"></div>
+    <div style="margin-top:12px"><button id="reset">Reset sliders to preset</button></div>
+  </section>
+
+  <section class="panel" id="stage">
+    <canvas id="cv" width="640" height="640"></canvas>
+    <div id="mini" class="verdict ok"></div>
+    <div class="layers" id="layers"></div>
+    <div class="legend" id="legend"></div>
+    <div class="note" id="timing"></div>
+    <div id="thumbbox" class="note" style="margin-top:10px">Thumbnail in the game's skirmish menu — it never shows ore, rocks, fish, animals or starts (the Ore / Rocks / Animals layers above are only for you, the map author)<br><canvas id="thumb" width="128" height="128" style="width:256px;height:256px;margin-top:4px"></canvas></div>
+  </section>
+
+  <section class="panel">
+    <h2>Fairness</h2>
+    <div id="verdict" class="verdict">…</div>
+    <div id="problems"></div>
+    <table id="ftable"></table>
+    <div class="note" id="fnote"></div>
+    <div id="seaPanel" style="font-size:12px"></div>
+    <button id="nextfair" style="margin-top:8px">Find a fair seed</button>
+    <h2 style="margin-top:16px">Statistics</h2>
+    <div class="stats" id="stats"></div>
+    <h2 style="margin-top:16px">Export</h2>
+    <div class="exp"><input type="text" id="dir" title="Folder"></div>
+    <div class="exp"><button class="primary" id="export">Export map</button><button id="open" disabled>Open folder</button><button id="download">Download map (.zip)</button></div>
+    <div class="note" id="exportNote">Writes the map (.s2m), its preview picture (.bmp) and a fairness report. Copy the .s2m and .bmp into the game's maps folder, or export straight there. "Download" saves the same files as a zip in your browser's download folder.</div>
+  </section>
+</main>
+<footer id="about">
+  <details>
+    <summary><span id="aboutline"></span> · <b>About ▾</b></summary>
+    <div class="aboutbox">
+      <p><b>Settlers II 10th Anniversary — Map Generator</b> <span id="aboutver"></span>. Made by <b id="aboutcredit"></b>. Free software under the Apache License 2.0: you may use, change and share it, but you must keep the copyright and NOTICE credit.
+      Source, downloads and bug reports: <a id="aboutrepo" target="_blank" rel="noopener"></a>.</p>
+      <p>An unofficial fan project. It is not made, endorsed or supported by Blue Byte, Ubisoft or the owners of the game. “The Settlers” and “The Settlers II” are trademarks of their owners. This program contains no game files; you need your own copy of the game to play the maps it makes.</p>
+      <p>Method and sources: the map format was learned from legally owned game files and public work by the Settlers modding community (S2-modders: MIT-licensed decrypter and map-format notes; Merri/settlers2; Bartsz/Settlers2MapGenerator; the Return to the Roots project was studied for ideas only, no code was taken). Details in the repository README and NOTICE.</p>
+    </div>
+  </details>
+</footer>
+<div id="toast"></div>
+
+<script>
+"use strict";
+// The UI talks to the generator only through `api` (HTTP now). A native-window shell or an in-process WASM build can provide the same object.
+const api = {
+  async call(path, body) {
+    const r = await fetch(path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    let j = null; try { j = await r.json(); } catch (e) { /* not json */ }
+    if (!r.ok) throw new Error((j && j.error) || "Something went wrong (" + r.status + ").");
+    return j;
+  },
+  info() { return this.call("/api/info"); },
+  generate(cfg) { return this.call("/api/generate", cfg); },
+  nextFair(cfg) { return this.call("/api/nextfair", cfg); },
+  exportMap(cfg, dir) { return this.call("/api/export", { config: cfg, dir }); },
+  openFolder(dir) { return this.call("/api/openfolder", { dir }); },
+  ping() { return this.call("/api/ping"); },
+  quit() { return this.call("/api/quit", {}); },
+};
+
+const $ = id => document.getElementById(id);
+let info, cfg, last = null, prevRes = null, timer = null, busy = false, again = false, exportedDir = null;
+const layerState = { diff: false, terrain: true, trees: true, stones: false, animals: false, ore: false, fish: false, sites: false, starts: true, rings: true, harbors: true };
+
+function toast(msg, kind) { const t = $("toast"); t.textContent = msg; t.className = kind || ""; t.style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = "none", kind === "err" ? 9000 : 4000); }
+function b64bytes(s) { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
+function presetSliders(key) { const p = info.presets.find(p => p.key === key); const o = {}; info.sliders.forEach(s => o[s.key] = s.default); Object.assign(o, p ? p.sliders : {}); return o; }
+function randSeed() { return Math.floor(Math.random() * 4294967295); }
+
+function buildUI() {
+  $("ver").textContent = "v" + info.version + " · algo " + info.algo;
+  $("aboutline").textContent = "Unofficial fan project · © " + info.credit + " · Apache-2.0 · v" + info.version + " (" + info.commit + ")";
+  $("aboutver").textContent = "v" + info.version + " (commit " + info.commit + ", built " + info.buildDate + ", algo " + info.algo + ")";
+  $("aboutcredit").textContent = info.credit; $("aboutrepo").textContent = info.repo; $("aboutrepo").href = info.repo;
+  $("preset").innerHTML = info.presets.map(p => `<option value="${p.key}">${p.label}</option>`).join("");
+  $("terrain").innerHTML = info.families.map(f => `<option value="${f.key}">${f.label}</option>`).join("");
+  $("layout").innerHTML = info.layouts.map(l => `<option value="${l.key}">${l.label}</option>`).join("");
+  $("players").innerHTML = info.players.map(n => `<option value="${n}">${n} players</option>`).join("");
+  $("size").innerHTML = info.sizes.map(n => `<option value="${n}">${n} × ${n}</option>`).join("");
+  let html = "", group = "";
+  for (const s of info.sliders) {
+    if (s.group !== group) { group = s.group; html += `<div class="group">${group}</div>`; }
+    html += `<div class="slider" data-key="${s.key}" title="${s.help}"><div class="top"><b>${s.label}</b><span id="v_${s.key}"></span></div>
+      <input type="range" min="0" max="100" id="s_${s.key}"><div class="ends"><span>${s.min}</span><span>${s.max}</span></div></div>`;
+  }
+  $("sliders").innerHTML = html;
+  $("layers").innerHTML = [["terrain", "Terrain"], ["trees", "Trees"], ["stones", "Rocks (stone)"], ["animals", "Animals"], ["ore", "Ore"], ["fish", "Fish"], ["sites", "Building sites"], ["starts", "Starts"], ["harbors", "Harbour spots"], ["rings", "Fairness area"]]
+    .map(([k, l]) => `<label><input type="checkbox" data-layer="${k}" ${layerState[k] ? "checked" : ""}> ${l}</label>`).join("");
+  $("dir").value = info.exportDir;
+  // first-open demo: Gold Rush, seed 3; ?preset=&seed=&players=&size=&terrain= overrides it
+  const q = new URLSearchParams(location.search), pk = info.presets.some(p => p.key === q.get("preset")) ? q.get("preset") : "gold_rush";
+  cfg = { seed: q.has("seed") ? Math.max(0, Math.floor(+q.get("seed")) || 0) : 3, size: info.sizes.includes(+q.get("size")) ? +q.get("size") : 125,
+          layout: info.layouts.some(l => l.key === q.get("layout")) ? q.get("layout") : "ragged", players: info.players.includes(+q.get("players")) ? +q.get("players") : 2, terrain: info.families.some(f => f.key === q.get("terrain")) ? q.get("terrain") : "standard",
+          preset: pk, name: "", sliders: presetSliders(pk) };
+  syncForm();
+  document.querySelectorAll("#controls select, #controls input").forEach(el => el.addEventListener("input", readForm));
+  document.querySelectorAll("[data-layer]").forEach(el => el.addEventListener("change", () => { layerState[el.dataset.layer] = el.checked; if (last) draw(last); }));
+  $("preset").addEventListener("change", () => { cfg.preset = $("preset").value; cfg.sliders = presetSliders(cfg.preset); syncForm(); schedule(); });
+  $("reset").onclick = () => { cfg.sliders = presetSliders(cfg.preset); syncForm(); schedule(); };
+  $("dice").onclick = () => { cfg.seed = randSeed(); cfg.rolls = {}; cfg.name = ""; syncForm(); schedule(); };
+  const ROLLS = [["land", "Land shape"], ["islands", "Islands"], ["harbors", "Harbour spots"], ["ore", "Ore"], ["forest", "Forests"], ["stones", "Rocks"], ["animals", "Animals"], ["decor", "Decoration & fish"]];
+  $("rolls").innerHTML = ROLLS.map(([k, l]) => `<button type="button" data-roll="${k}" title="Re-roll only: ${l}">🎲 ${l}</button>`).join("") + `<button type="button" id="unroll" title="Undo all part re-rolls">↺ back to the seed</button>`;
+  document.querySelectorAll("[data-roll]").forEach(b => b.onclick = () => { cfg.rolls = cfg.rolls || {}; cfg.rolls[b.dataset.roll] = 1 + Math.floor(Math.random() * 4294967294); cfg.name = ""; syncForm(); schedule(); });
+  $("unroll").onclick = () => { cfg.rolls = {}; cfg.name = ""; syncForm(); schedule(); };
+  $("showdiff").onchange = () => { layerState.diff = $("showdiff").checked; if (last) draw(last); };
+}
+
+function syncForm() {
+  $("layout").value = cfg.layout; $("layoutHelp").textContent = (info.layouts.find(l => l.key === cfg.layout) || {}).help || "";
+  const used = (info.layouts.find(l => l.key === cfg.layout) || { sliders: [] }).sliders || [];
+  document.querySelectorAll(".slider").forEach(el => { const s = info.sliders.find(x => x.key === el.dataset.key); el.style.display = ((s.group === "Shape" || s.group === "Seafaring") && !used.includes(s.key)) ? "none" : ""; });
+  document.querySelectorAll("[data-roll]").forEach(b => { const on = cfg.rolls && cfg.rolls[b.dataset.roll]; b.style.outline = on ? "2px solid #e0a030" : ""; });
+  $("preset").value = cfg.preset; $("terrain").value = cfg.terrain; $("players").value = cfg.players; $("size").value = cfg.size; $("seed").value = cfg.seed;
+  $("name").value = cfg.name; $("presetHelp").textContent = (info.presets.find(p => p.key === cfg.preset) || {}).help || "";
+  for (const s of info.sliders) { $("s_" + s.key).value = cfg.sliders[s.key]; $("v_" + s.key).textContent = cfg.sliders[s.key]; }
+}
+function readForm(e) {
+  const lay = $("layout").value; const layChanged = lay !== cfg.layout; cfg.layout = lay;
+  cfg.terrain = $("terrain").value; cfg.players = +$("players").value; cfg.size = +$("size").value;
+  if (cfg.layout === "seafaring" && !info.seaMinSize[cfg.players]) { cfg.players = 2; $("players").value = 2; toast("Seafaring is available for 2 and 4 players.", ""); }
+  const need = cfg.layout === "seafaring" ? info.seaMinSize[cfg.players] : (info.minSize[cfg.players] || 81);
+  if (cfg.size < need) { cfg.size = info.sizes.find(n => n >= need); $("size").value = cfg.size; toast(cfg.players + " players need a map of at least " + need + " × " + need + ".", ""); } cfg.seed = Math.max(0, Math.min(4294967295, Math.floor(+$("seed").value || 0)));
+  cfg.name = $("name").value;
+  for (const s of info.sliders) { cfg.sliders[s.key] = +$("s_" + s.key).value; $("v_" + s.key).textContent = cfg.sliders[s.key]; }
+  if (e && e.target.id !== "name") cfg.name = "";
+  if (e && e.target.id !== "name") $("name").value = "";
+  if (layChanged) syncForm();
+  schedule();
+}
+
+function schedule() { clearTimeout(timer); timer = setTimeout(run, 120); }
+async function run() {
+  if (busy) { again = true; return; }
+  busy = true;
+  try {
+    const res = await api.generate(cfg);
+    prevRes = last; last = res; cfg.name = cfg.name || res.config.name; $("name").value = cfg.name;
+    $("timing").textContent = `Generated in ${res.ms} ms · ${res.config.size}×${res.config.size}, ${res.config.players} players, seed ${res.config.seed}`;
+    draw(res); report(res);
+  } catch (e) { toast(e.message, "err"); }
+  busy = false;
+  if (again) { again = false; run(); }
+}
+
+const TERRAIN = [[46, 92, 122], [222, 192, 158], [128, 138, 40], [141, 124, 94], [205, 213, 229], [150, 123, 66]];
+// sea colour by depth and tree colours: means sampled from the shipped thumbnails (see docs/rules/preview-bitmap.md)
+const SEA = [[0, [95, 118, 114]], [1000, [78, 110, 120]], [2000, [70, 107, 127]], [3000, [60, 102, 126]], [4500, [51, 96, 124]], [6000, [46, 92, 122]], [9000, [44, 88, 118]]];
+function seaRGB(d) { if (d <= 0) return SEA[0][1]; for (let k = 0; k + 1 < SEA.length; k++) { const [d0, c0] = SEA[k], [d1, c1] = SEA[k + 1]; if (d < d1) return c0.map((v, j) => v + (c1[j] - v) * (d - d0) / (d1 - d0)); } return SEA[SEA.length - 1][1]; }
+const hashN = (x, y) => { let h = (Math.imul(x, 0x9E3779B1) + Math.imul(y, 0x85EBCA6B) + 0xC2B2AE35) >>> 0; h ^= h >>> 15; h = Math.imul(h, 0x2C1B3C6D) >>> 0; h ^= h >>> 12; return (h & 7) - 3; };
+const GOOD = [null, [20, 20, 20], [200, 84, 40], [255, 214, 0], [255, 255, 255], [255, 120, 200]];
+// The large preview uses the thumbnail's own look (docs/rules/preview-bitmap.md): the server sends the node colours of the thumbnail model (palette, depth-shaded sea,
+// relief; never ore, rocks, fish or animals) and this samples them at the canvas resolution: half bilinear, half nearest node, dark tree dots, a little texture.
+const TREEC = [null, [100, 122, 34], [112, 120, 38], [146, 138, 100]], TREEDOT = [null, [30, 44, 12], [44, 50, 16], null];
+function renderBase(d, W, H, s, w, base, kind, withTrees) {
+  const n = w * w, cols = new Int16Array(3 * n);
+  for (let i = 0; i < n; i++) {
+    let r = base[3 * i], g = base[3 * i + 1], b = base[3 * i + 2];
+    const k = withTrees ? kind[i] : 0;
+    if (k) { const t = TREEC[k]; r = ((2 * t[0] + r + 1) / 3) | 0; g = ((2 * t[1] + g + 1) / 3) | 0; b = ((2 * t[2] + b + 1) / 3) | 0; }
+    cols[3 * i] = r; cols[3 * i + 1] = g; cols[3 * i + 2] = b;
+  }
+  const blk = Math.max(1, s >> 1), cl = (v, hi) => v < 0 ? 0 : (v > hi ? hi : v);
+  const xa = new Float32Array(W), xb = new Float32Array(W);
+  for (let Y = 0; Y < H; Y++) {
+    const yf = w - 0.5 - (Y + 0.5) / s, y0 = Math.floor(yf), t = yf - y0, ya = cl(y0, w - 1), yb = cl(y0 + 1, w - 1), sa = (ya & 1) ? s / 2 : 0, sb = (yb & 1) ? s / 2 : 0, yn = t >= 0.5 ? yb : ya, sn = t >= 0.5 ? sb : sa;
+    for (let X = 0; X < W; X++) {
+      const fa = (X + 0.5 - sa) / s - 0.5, fb = (X + 0.5 - sb) / s - 0.5, fa0 = Math.floor(fa), fb0 = Math.floor(fb), ua = fa - fa0, ub = fb - fb0;
+      const a0 = cl(fa0, w - 1), a1 = cl(fa0 + 1, w - 1), b0 = cl(fb0, w - 1), b1 = cl(fb0 + 1, w - 1);
+      const nx = cl(Math.round((X + 0.5 - sn) / s - 0.5), w - 1), ni = yn * w + nx, o = (Y * W + X) * 4;
+      const bx = (X / blk) | 0, by = (Y / blk) | 0, tx = hashN(bx, by), dot = TREEDOT[kind[ni]] && layerState.trees && hashN(bx + 7, by + 3) >= 3;
+      for (let c = 0; c < 3; c++) {
+        const ra = cols[3 * (ya * w + a0) + c] * (1 - ua) + cols[3 * (ya * w + a1) + c] * ua, rb = cols[3 * (yb * w + b0) + c] * (1 - ub) + cols[3 * (yb * w + b1) + c] * ub;
+        const v = dot ? TREEDOT[kind[ni]][c] : ((ra * (1 - t) + rb * t) + cols[3 * ni + c]) / 2;
+        d[o + c] = v + tx;
+      }
+      d[o + 3] = 255;
+    }
+  }
+}
+
+function draw(res) {
+  { const tb = b64bytes(res.preview.thumb), tc = $("thumb"), tx = tc.getContext("2d"), im = tx.createImageData(128, 128);
+    for (let py = 0; py < 128; py++) for (let px = 0; px < 128; px++) { const s = ((127 - py) * 128 + px) * 3, d = (py * 128 + px) * 4; im.data[d] = tb[s]; im.data[d + 1] = tb[s + 1]; im.data[d + 2] = tb[s + 2]; im.data[d + 3] = 255; }
+    tx.putImageData(im, 0, 0); }
+  const p = res.preview, w = p.w, ter = b64bytes(p.terrain), hh = b64bytes(p.height), trees = b64bytes(p.trees), stones = b64bytes(p.stones), animals = b64bytes(p.animals), goods = b64bytes(p.goods), sites = b64bytes(p.sites);
+  const s = Math.max(2, Math.floor(640 / (w + 1))), W = (w + 1) * s, H = w * s, cv = $("cv");
+  cv.width = W; cv.height = H;
+  const ctx = cv.getContext("2d"), img = ctx.createImageData(W, H), d = img.data;
+  let pv = null, changed = 0;                    // "highlight what changed": compare with the previous map of the same size
+  if (layerState.diff && prevRes && prevRes !== res && prevRes.preview.w === w) { const q = prevRes.preview; pv = { ter: b64bytes(q.terrain), hh: b64bytes(q.height), trees: b64bytes(q.trees), stones: b64bytes(q.stones), animals: b64bytes(q.animals), goods: b64bytes(q.goods) }; }
+  if (layerState.terrain) renderBase(d, W, H, s, w, b64bytes(p.base), b64bytes(p.treekind), layerState.trees);
+  else for (let o = 0; o < d.length; o += 4) { d[o] = 24; d[o + 1] = 28; d[o + 2] = 34; d[o + 3] = 255; }
+  const rect = (x, y, col, a) => { // overlay square of node (x,y): editor view, y upward, odd rows half a node to the right; a < 1 mixes with the base
+    const px = x * s + ((y & 1) ? s >> 1 : 0), py = (w - 1 - y) * s, k = a === undefined ? 1 : a;
+    for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const o = ((py + j) * W + px + i) * 4; d[o] = d[o] * (1 - k) + col[0] * k; d[o + 1] = d[o + 1] * (1 - k) + col[1] * k; d[o + 2] = d[o + 2] * (1 - k) + col[2] * k; d[o + 3] = 255; }
+  };
+  for (let i = 0; i < w * w; i++) {
+    const x = i % w, y = (i / w) | 0;
+    if (layerState.sites && sites[i] >= 3 && ter[i] !== 0) rect(x, y, sites[i] === 4 ? [240, 240, 120] : [200, 160, 80], 0.8);
+    if (layerState.stones && stones[i]) rect(x, y, [210, 80, 220]);
+    if (layerState.animals && animals[i]) rect(x, y, animals[i] === 2 ? [255, 150, 40] : [250, 245, 160]);
+    if (goods[i] && ((layerState.ore && goods[i] < 5) || (layerState.fish && goods[i] === 5))) rect(x, y, GOOD[goods[i]]);
+    if (pv && (pv.ter[i] !== ter[i] || pv.hh[2 * i] !== hh[2 * i] || pv.hh[2 * i + 1] !== hh[2 * i + 1] || pv.trees[i] !== trees[i] || pv.stones[i] !== stones[i] || pv.animals[i] !== animals[i] || pv.goods[i] !== goods[i])) {
+      changed++; rect(x, y, [255, 0, 220], 0.65);
+    }
+  }
+  if (layerState.diff) $("timing").textContent = pv ? `${$("timing").textContent.split(" · changed")[0]} · changed since the last map: ${(100 * changed / (w * w)).toFixed(1)} % of the nodes (magenta)` : $("timing").textContent.split(" · changed")[0];
+  ctx.putImageData(img, 0, 0);
+  if (layerState.rings) {
+    ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.5;
+    for (const [sx, sy] of p.starts) { ctx.beginPath(); ctx.arc((sx + 0.5 + ((sy & 1) ? 0.5 : 0)) * s, (w - 1 - sy + 0.5) * s, p.radius * s, 0, 7); ctx.stroke(); }
+    ctx.setLineDash([]);
+  }
+  if (layerState.harbors) {
+    for (const [hx, hy, kind] of p.harbors || []) {
+      const cx = (hx + 0.5 + ((hy & 1) ? 0.5 : 0)) * s, cy = (w - 1 - hy + 0.5) * s;
+      ctx.strokeStyle = kind ? "#ffd400" : "#00e0ff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, Math.max(4, s * 1.8), 0, 7); ctx.stroke();
+      ctx.fillStyle = ctx.strokeStyle; ctx.font = "bold " + Math.max(9, s * 2) + "px sans-serif"; ctx.textAlign = "center"; ctx.fillText("\u2693", cx, cy + Math.max(3, s * 0.7));
+    }
+  }
+  if (layerState.starts) {
+    p.starts.forEach(([sx, sy], k) => { const cx = (sx + 0.5 + ((sy & 1) ? 0.5 : 0)) * s, cy = (w - 1 - sy + 0.5) * s;
+      ctx.fillStyle = ["#3b7cff", "#ff4b4b", "#2fc45a", "#ffd42a", "#8c8c8c", "#222222"][k]; ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, Math.max(5, s * 1.6), 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#fff"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center"; ctx.fillText(k + 1, cx, cy - Math.max(8, s * 2)); });
+  }
+  const sw = c => `<span class="sw" style="background:rgb(${c})"></span>`;
+  $("legend").innerHTML = sw("46,92,122") + "water" + sw("222,192,158") + "sand" + sw("128,138,40") + "meadow" + sw("141,124,94") + "rock" + sw("205,213,229") + "snow" + sw("100,122,34") + "trees" +
+    sw("20,20,20") + "coal" + sw("200,84,40") + "iron" + sw("255,214,0") + "gold" + sw("255,255,255") + "stone" + sw("255,120,200") + "fish" + sw("210,80,220") + "rocks" + sw("255,150,40") + "deer" + sw("250,245,160") + "rabbits";
+}
+
+const SHOW = [["large", "Large sites", "site"], ["buildable", "Large + medium sites", "site"], ["home", "Own land (buildable)", "res"], ["trees", "Trees", "res"], ["stones", "Rocks near the start", "res"], ["animals", "Animals near the start", "res"],
+  ["coal", "Coal", "ore"], ["iron", "Iron ore", "ore"], ["gold", "Gold", "ore"], ["stone", "Granite", "ore"], ["fish", "Fish", "res"],
+  ["harbors", "Home harbour spots (within 25)", "abs"], ["harbor_nearest", "Nearest home harbour spot", "abs"], ["stone_nearest", "Nearest rock", "abs"], ["animal_nearest", "Nearest animal", "abs"], ["coast", "Start to coast", "abs"], ["centre", "Start to centre", "abs"], ["path", "Land path to neighbour", "path"], ["bottleneck", "Narrowest passage", "abs"]];
+function report(res) {
+  const f = res.fairness, v = $("verdict"), T = info.tolerances, variety = (res.config.sliders.ore_variety || 0) > 0;
+  const tol = kind => kind === "site" ? T.site : T.exact;
+  v.className = "verdict " + (f.fair ? "ok" : "bad");
+  v.innerHTML = (f.fair ? "✔ Fair: every player gets the same" : "✘ Not fair — this seed cannot be exported") +
+    `<div class="score">Fairness score ${f.score}/100 · largest difference ${f.imbalance.toFixed(1)} %</div>` +
+    `<div class="cmp">Original maps: ${T.shipped_best}–${T.shipped_worst} % (median ${T.shipped_median} %)</div>`;
+  $("mini").className = "verdict " + (f.fair ? "ok" : "bad");
+  $("mini").innerHTML = (f.fair ? "✔ Fair" : "✘ Not fair") + `<span class="score">score ${f.score}/100 · largest difference ${f.imbalance.toFixed(1)} %</span>`;
+  $("problems").innerHTML = f.problems.map(t => `<div class="problem">${t}</div>`).join("");
+  if (f.sea) for (const k of ["harbors", "harbor_nearest"]) { const v = f.players.map(p => p[k]); f.dev[k] = Math.max(...v) - Math.min(...v); }
+  const rows = SHOW.filter(r => f.sea || !["harbors", "harbor_nearest"].includes(r[0]));
+  const val = (p, k) => ["harbors", "harbor_nearest", "large", "buildable", "trees", "stones", "home", "coast", "centre", "path", "bottleneck", "stone_nearest", "animals", "animal_nearest"].includes(k) ? p[k] : (p.goods[k] ?? 0);
+  const cls = (k, kind) => { const d = f.dev[k] || 0; if (kind === "abs") return d === 0 ? "g" : "r"; if (d === 0) return "g"; return d <= tol(kind) + 1e-9 ? "a" : "r"; };
+  const lab = (k, kind) => { const d = f.dev[k] || 0; return kind === "abs" ? (d === 0 ? "=" : "±" + d) : (d === 0 ? "=" : d.toFixed(1) + "%"); };
+  $("ftable").innerHTML = "<tr><th></th>" + f.players.map(p => `<th>P${p.player}</th>`).join("") + "<th>Δ</th></tr>" +
+    rows.map(([k, l, kind]) => `<tr><td>${l}</td>` + f.players.map(p => `<td>${val(p, k)}</td>`).join("") + `<td class="d ${cls(k, kind)}">${lab(k, kind)}</td></tr>`).join("");
+  $("fnote").innerHTML = `Counted within ${f.radius} nodes of each start (ore and fish within ${2 * f.radius}). <b>Green</b> = identical for everyone, <b>amber</b> = within the allowed difference ` +
+    `(${T.site} % for building-site counts, because the game's site rule is not mirror-symmetric), <b>red</b> = too different (the map cannot be exported). ` +
+    `Land, forests, stones, fish, ore, coast, distance to the centre and the way to the neighbours are mirrored or rotated for every player; ` +
+    (variety ? "the ore types of the patches inside each mountain are rotated between players (same patches, same totals, nearest ore of each kind within " + T.nearest_variety + " nodes)." : "the ore patches are identical in every equivalent mountain.");
+  const sea = f.sea;
+  $("seaPanel").innerHTML = !sea ? "" : `<h3>Sea and islands</h3><div class="note">Equal opportunity, not equal outcome: the home harbour options above are gated (identical for every player); the neutral islands below ` +
+    `may differ in size and resources and are only reported. Sea ${sea.sea_nodes} nodes, ${sea.gap >= 0 ? "narrowest gap between land masses " + sea.gap + " water nodes" : "no separate islands"}. ` +
+    `Harbour spots: blue = at home, yellow = on islands (layer "Harbour spots").</div>` +
+    `<div class="note"><b>Room to build at the harbour pads</b> (gated; no trees, rocks or animals within 8 nodes of a pad): fewest large/medium building sites within 10 nodes of a pad <b>${sea.pad_sites_min}</b> (needs 6), within 5 nodes <b>${sea.pad_sites_near_min}</b> (needs 2).</div><table><tr><th>Island</th><th>Land</th><th>Buildable</th><th>Trees</th><th>Rocks</th><th>Animals</th><th>Spots</th></tr>` +
+    sea.islands.map((i, n) => `<tr><td>${n + 1}${i.resource_island ? "" : " (decoration)"}</td><td>${i.nodes}</td><td>${i.buildable}</td><td>${i.trees}</td><td>${i.stones}</td><td>${i.animals}</td><td>${i.spots}</td></tr>`).join("") + "</table>";
+  const s = res.stats;
+  $("stats").innerHTML = [["Large building sites", s.large], ["Medium building sites", s.medium], ["Water nodes", s.water], ["Trees", s.trees], ["Stone deposits", s.stones], ["Animals", s.animals],
+    ["Decorations", s.doodads], ["Coal / iron", s.coal + " / " + s.iron], ["Gold / granite", s.gold + " / " + s.stone], ["Fish", s.fish], ["Ore patch coherence", f.ore_coherence + " % (original maps 91–98, mixed ≈ 30)"], ["Height range", s.heightMin + " … " + s.heightMax]]
+    .map(([a, b]) => `<div>${a}</div><div>${b}</div>`).join("");
+  $("export").disabled = !f.fair; $("download").disabled = !f.fair;
+}
+
+function applyRemote() {
+  if (!info.remote) return;
+  // a remote browser cannot write to the generator computer's folders or quit it: only generate and download
+  ["quit", "open", "export", "dir"].forEach(id => { const el = $(id); el.style.display = "none"; });
+  $("download").classList.add("primary");
+  $("exportNote").textContent = "You are connected over the network: use \"Download map (.zip)\", unpack it and copy the .s2m and .bmp into the game's maps folder (Documents\\S2\\maps on Windows).";
+}
+$("download").onclick = async () => {
+  try {
+    const r = await fetch("/api/download", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cfg) });
+    if (!r.ok) { let j = null; try { j = await r.json(); } catch (e) { /* not json */ } throw new Error((j && j.error) || "Download failed (" + r.status + ")."); }
+    const blob = await r.blob(), a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = (cfg.name || "map") + ".zip"; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast("Downloaded " + a.download, "ok");
+  } catch (e) { toast(e.message, "err"); }
+};
+$("download").disabled = false;
+$("nextfair").onclick = async () => { try { $("nextfair").disabled = true; const r = await api.nextFair(cfg); cfg.seed = r.seed; cfg.name = ""; syncForm(); schedule(); } catch (e) { toast(e.message, "err"); } $("nextfair").disabled = false; };
+$("export").onclick = async () => {
+  try { const r = await api.exportMap(cfg, $("dir").value.trim()); exportedDir = r.dir; $("open").disabled = false; toast("Saved " + r.files[0] + " and its preview to " + r.dir, "ok"); }
+  catch (e) { toast(e.message, "err"); }
+};
+$("open").onclick = () => api.openFolder(exportedDir || $("dir").value.trim()).catch(e => toast(e.message, "err"));
+$("quit").onclick = async () => { try { await api.quit(); } catch (e) { /* server is gone */ } document.body.innerHTML = '<p style="font:18px sans-serif;margin:4em auto;max-width:28em">The generator has been closed. You can close this tab.</p>'; };
+
+(async function init() {
+  try { info = await api.info(); } catch (e) { document.body.innerHTML = "<p style='margin:3em'>The generator is not running any more. Start it again to continue.</p>"; return; }
+  buildUI(); applyRemote(); run();
+  setInterval(() => api.ping().catch(() => { toast("Lost the connection to the generator — it may have been closed.", "err"); }), 10000);
+  api.ping().catch(() => {});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+# 0010 — Test-automation direction: offline oracle + in-game Lua spike + Windows-side Wine driver
+**Status:** proposed 2026-11-27 (plan accepted by the coordinator for spiking; every spike that launches apps/installs tools needs user consent, `test-automation.md` §7).
+**Context:** The user wants the agent to run autonomously ("I want you to be able to run autonomously"). Today every editor/game check needs the user (open map, Statistics, screenshots, play). Read-only investigation: the wrapper's `wine32on64` runs from a shell; both exes are UPX-packed (no CLI/Lua API strings); the editor is MFC with Ctrl+O/Ctrl+S shortcuts and a Statistics ▸ Save to File; the game loads encrypted Lua map scripts named after the map (`onStarted`, `onLogicTick`, `menu.createBuilding`, `Default.WriteToLog`); logs and `Autosave.sav` are readable.
+**Decision:**
+1. Keep and extend the **offline oracle** (L0/L1): `run_checks`, `s2m_compare_stats`, `s2m_logcheck`, `s2m_diff`, own validator.
+2. Prefer **in-game verdicts through a map Lua script** (spike S4) and **editor automation by a Windows-side driver inside the Wine prefix** (spike S5, Go cross-compiled) over macOS UI scripting, because they need no macOS Accessibility/Screen Recording permission and are deterministic.
+3. macOS UI scripting (A3) is the fallback only. All automation runs on **copies** of wrapper/prefix with timeouts and a `wineserver -k` kill switch.
+4. Unpacking the exes (S3) only with explicit consent, on copies, nothing committed.
+**Consequences:** new tools `s2m_compare_stats.py`, `s2m_logcheck.py`, `s2m_lua.py`; `s2m_container.key_for/encode(key=)`; rule `rules/lua-scripts.md`; spike files staged in `~/Documents/s2-experiments/m1/lua_spike/`. Go becomes needed earlier (driver exe) — same install as the product port. Revisit after S4 and S2 results.

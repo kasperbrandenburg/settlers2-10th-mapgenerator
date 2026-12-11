@@ -1,0 +1,4 @@
+# 0005 — Documentation/memory structure
+**Status:** accepted (user: "All these rules should be documented in markdown and persisted as files. We don't want to lose memory over time. Make sure to write a main AGENTS.md and structure subfolder data so any agent can always pick up and iterate over the process.").
+**Decision:** root `AGENTS.md` (entry point) + `docs/handoff.md` (current state, next actions) + `docs/rules/` (one file per verified rule) + `docs/experiments/log.md` + `docs/decisions/` + `docs/dead-ends.md` + `docs/open-questions.md` + `docs/glossary.md` + `docs/data-layout.md`; per-directory READMEs for `tools/` and `samples/`. The numbered research docs `00`–`17` stay as the evidence archive; the mapping from old numbers to new locations is in `docs/README.md`.
+**Rule:** whenever a fact changes, update the rule file, the experiment log and (if it is a decision) this folder in the same commit.

@@ -1,0 +1,51 @@
+name: In-game test report
+description: Tell us how a generated map behaved in the game (building, harbours, ships, balance)
+labels: [in-game-test]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        In-game reports are the most valuable feedback: the generator is checked by the game's editor, but only players can tell how a map feels.
+        Please do not attach game files or screenshots of the game's own content beyond what is needed to show the problem.
+  - type: input
+    id: version
+    attributes:
+      label: Generator version and map name
+      placeholder: s2mapgen 0.1.0, s2gen_seafaring_islands_7
+    validations:
+      required: true
+  - type: input
+    id: game
+    attributes:
+      label: Game edition and how you run it
+      placeholder: GOG 10th Anniversary on Windows 11 / via Wine on macOS
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: What did you test?
+      multiple: true
+      options:
+        - Map loads and is playable
+        - Start areas (room to build, resources)
+        - Balance between players
+        - Harbours, shipyard, ships
+        - Expeditions to other coasts or islands
+        - Thumbnail in the skirmish menu
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What worked, what did not?
+      description: Be specific (where on the map, what you tried, what the game showed).
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Seed and settings
+      description: Contents of `<name>_fairness.json` from the Download zip, if you have it.
+      render: json

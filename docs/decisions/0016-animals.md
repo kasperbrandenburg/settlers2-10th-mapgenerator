@@ -1,0 +1,6 @@
+# 0016 — Animals: writer and symmetric placement (algo v6)
+**Status:** accepted 2026-12-05 (user: too few animals/meat). Evidence: `rules/animals.md` (format + survey).
+**Decision:** write the standard 244-byte animal records (+ trailer) verified against the shipped maps and the editor round trip; `pick_animals` places groups of 1–3 (same species: deer 40 %, rabbit 60 %) with centres among canonical nodes only (replicated to every player), meadow, dry land, no deposit, ≥ 6 from a start, preferring nodes within 3 of a tree (80 %): **home** `max(6, (4 + 0.2·animals)·R²/400 %)` animals (animals = 50 → 14 ≈ shipped median) in groups with centres 6..R from every start, **extra** 2 × home beyond R. Slider `animals` (0 = none, default 50). Animals do not change grid flags, sites or continents.
+**Gate/metrics:** animals within R per start (exact 0.5 %), nearest animal (exact), at least 4 within R while the slider > 0; UI rows + layer (deer orange, rabbits pale).
+**Rejected:** copying the 300–400-byte scripted records (campaign-only); elk (only in campaign/tutorial maps); herds of 8+ (rare in shipped maps).
+**Consequences:** goldens 38 regenerated, editor loop PASS on 4 maps (animals section identical after re-save, 0 validation items); `Logic.uid_next` includes the animals; every animal is exactly mirrored/rotated, so hunting is equal for all players.
