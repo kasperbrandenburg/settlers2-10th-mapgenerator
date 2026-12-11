@@ -3,6 +3,7 @@ package server
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -92,7 +93,7 @@ func TestCheckWritableAndReason(t *testing.T) {
 	if err := CheckWritable(file); err == nil {
 		t.Error("a file is not a folder")
 	}
-	if os.Getuid() != 0 {
+	if os.Getuid() != 0 && runtime.GOOS != "windows" {
 		ro := filepath.Join(dir, "ro")
 		_ = os.Mkdir(ro, 0o555)
 		err := CheckWritable(ro)
@@ -126,7 +127,7 @@ func TestExportRemembersFolderAndExplainsFailure(t *testing.T) {
 	if rec.Code != 400 || !strings.Contains(rec.Body.String(), "full path") {
 		t.Errorf("relative path: %d %s", rec.Code, rec.Body)
 	}
-	if os.Getuid() != 0 {
+	if os.Getuid() != 0 && runtime.GOOS != "windows" {
 		ro := filepath.Join(dir, "ro")
 		_ = os.Mkdir(ro, 0o555)
 		rec = post(t, h, "/api/export", `{"config":{"seed":3,"preset":"gold_rush"},"dir":"`+filepath.ToSlash(ro)+`"}`)

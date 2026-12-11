@@ -474,6 +474,7 @@ func (s *Server) export(w http.ResponseWriter, r *http.Request) {
 	if dir == "" {
 		dir = ExportDir()
 	}
+	dir = filepath.Clean(dir)
 	if !filepath.IsAbs(dir) {
 		fail(w, 400, "Please enter the full path of the folder (for example "+exampleDir(env)+"), or use \"Download map (.zip)\".")
 		return
@@ -516,6 +517,7 @@ func (s *Server) checkDir(w http.ResponseWriter, r *http.Request) {
 	if dir == "" {
 		dir = ExportDir()
 	}
+	dir = filepath.Clean(dir)
 	out := map[string]interface{}{"dir": dir, "ok": true, "exists": env.IsDir(dir)}
 	if !filepath.IsAbs(dir) {
 		out["ok"], out["error"] = false, "Enter the full path of the folder, for example "+exampleDir(env)+"."

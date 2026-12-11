@@ -63,7 +63,7 @@ func DocumentsCandidates(e Env) []string {
 	case "linux":
 		if b, err := e.ReadFile(filepath.Join(e.Home, ".config", "user-dirs.dirs")); err == nil {
 			if m := xdgDocuments.FindSubmatch(b); m != nil {
-				add(strings.NewReplacer("$HOME", e.Home, "${HOME}", e.Home).Replace(string(m[1])))
+				add(filepath.Clean(strings.NewReplacer("$HOME", e.Home, "${HOME}", e.Home).Replace(string(m[1]))))
 			}
 		}
 	}
