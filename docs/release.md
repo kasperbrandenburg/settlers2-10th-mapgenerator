@@ -38,6 +38,8 @@ GitHub-hosted minutes of a **private** repository count against the free quota (
 `concurrency` (a newer push cancels the older run), the Go build cache, `go test -short` on pushes (the full suites: *Actions → CI → Run workflow*, and always in the release workflow)
 and a parallel `--quick` Python golden check (maps up to 125x125). arm64 determinism (Go may fuse multiply-add on arm64) is covered by running the arm64 golden test under `qemu-aarch64` on Linux.
 Cross-OS identity is therefore checked by golden hashes on Linux amd64, Linux arm64 (emulated) and Windows in CI, and on macOS arm64 + amd64 (Rosetta) locally by the maintainer.
+Measured (first green run, 2026-12-11): Linux job 4.1 min, Python oracle 4.0 min, Windows 0.7 min (x2), Go-minimum 0.3 min; billed per job rounded up, about **13 minute-equivalents per push to `main`**
+(pull requests skip Windows: about 11), i.e. roughly 150 pushes per month inside 2000 minutes. Before the restructuring a push cost about 10 (macOS) + 3 (Windows x2) + ~9 (Linux jobs) = 22+ and the macOS job waited ten minutes for a runner.
 Roadmap: once the repository is public (free runners) a macOS job (full suite, instance-file/open-browser paths, `lipo` universal binary) can be added.
 
 ### Before tagging: local macOS verification (the maintainer's Mac)
