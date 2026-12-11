@@ -6,6 +6,9 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 ## [Unreleased]
 
 ## [0.1.0] - first public release
+### Changes since 0.1.0-rc.1
+- Windows: saving maps no longer depends on administrator rights (#1): the export folder follows a redirected/OneDrive Documents folder (registry, OneDrive variables, USERPROFILE), is editable, checked for writability, remembered in `settings.json` in the user config folder, and failures name the path, the reason and the fix (Controlled folder access); the browser Download stays available as fallback.
+
 ### Added
 - Single cross-platform executable (Windows, macOS, Linux; amd64 and arm64) with a local web UI (live preview, sliders, fairness report, export/download) and a headless
   `generate` command; `--version`; About box with credit and licence; optional LAN mode.

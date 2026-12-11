@@ -69,6 +69,9 @@ Copy the zip to the Windows PC (USB stick, network share, or the LAN demo page) 
 6. Optional: antivirus complaints, Windows on ARM (`windows-arm64`), a Linux box (`linux-amd64`: `tar xzf`, run, same checks).
 Report: OS version, what worked, what did not (text of any error).
 
+## 4b. Issue workflow
+Every change starts as a GitHub issue (see CONTRIBUTING.md and AGENTS.md). Development stays in the private repository and commits say `refs #N`; `tools/release/export_public.sh` puts the private commit subjects since the last export into the squashed public commit message, so the references survive (do not use closing keywords such as `fixes`: the issue is closed by hand with the verification notes). Each release notes the issues it contains in `CHANGELOG.md`.
+
 ## 5. Staged publication: private repository, release candidate, then public v0.1.0
 The repository was pushed **private** (decision 2026-12-11: "make it public once we have something good"). Order:
 1. **Now (private):** CI green; tag a release candidate `v0.1.0-rc.1` (`git tag -a v0.1.0-rc.1 -m "s2mapgen 0.1.0-rc.1" && git push origin v0.1.0-rc.1`). A tag containing `-` makes a *pre-release*; its notes use the 0.1.0 changelog section.

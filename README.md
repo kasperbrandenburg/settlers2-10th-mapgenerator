@@ -35,7 +35,8 @@ and runs as **one small executable** for Windows, macOS and Linux — no install
 2. Start `s2mapgen` (double-click on Windows; keep the console window open while you work). Your browser opens the generator.
    *The binaries are not code-signed yet:* on **macOS** right-click → Open (or `xattr -d com.apple.quarantine s2mapgen`), on **Windows** SmartScreen → "More info" → "Run anyway".
 3. Pick a preset, layout, player count and size, move the sliders, press the dice for a new seed. The right-hand panel tells you whether every player gets the same.
-4. **Export map** writes `<name>.s2m` and `<name>.bmp` into `Documents/S2/maps` (or press **Download** and copy the two files there yourself).
+4. **Export map** writes `<name>.s2m` and `<name>.bmp` into the game's maps folder `Documents\S2\maps` (it follows a redirected or OneDrive Documents folder; the folder is shown, can be changed, is checked and remembered). **Download map (.zip)** always works too: the browser saves it in your Downloads folder, no special rights needed; unpack it and copy the two files into the maps folder.
+   *Windows:* administrator rights are not needed. If saving into Documents fails with "access denied", Windows Security → Virus & threat protection → Ransomware protection → *Controlled folder access* is probably blocking the unsigned program: allow `s2mapgen.exe` there, choose another folder, or use Download.
 5. In the game: start a skirmish, choose your map in the list, play. Tip: choose "lots of goods" to try harbours and ships quickly.
 
 Headless use: `s2mapgen generate OUTDIR --preset gold_rush --seed 7 --players 4 --layout river --set ore=70` (add `--hash` to print checksums,

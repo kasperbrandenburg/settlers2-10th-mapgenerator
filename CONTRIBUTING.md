@@ -38,3 +38,5 @@ The editor/game automation in `tools/` (`s2m_editor_check.py`, `s2m_wine.py`, `t
 
 ## Pull requests
 Small, focused changes with a clear description; tests for new behaviour; update the docs that describe it. For larger ideas, open an issue first.
+
+**Issues first.** Every improvement or bug has an issue before work starts (problem in the reporter's words, acceptance criteria, labels); commits and pull requests reference it (`refs #N`), and the issue is closed with a comment saying what was verified and how — unit tests, the original map editor, or in the game; say which of these were *not* done. Agents working on this repository follow the same rule (see `AGENTS.md`).

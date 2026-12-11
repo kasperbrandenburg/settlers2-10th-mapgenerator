@@ -42,7 +42,7 @@
   table { width:100%; border-collapse:collapse; font-variant-numeric: tabular-nums; } th, td { padding:3px 3px; font-size:12px; text-align:right; border-bottom:1px solid #313b46; }
   th:first-child, td:first-child { text-align:left; color:var(--muted); font-weight:400; }
   .stats { display:grid; grid-template-columns: 1fr auto; gap:2px 10px; margin-top:6px; } .stats div:nth-child(odd) { color:var(--muted); }
-  .note { color:var(--muted); font-size:12px; margin-top:8px; } .problem { color:#ff9d8e; font-size:12px; margin:2px 0; }
+  .note { color:var(--muted); font-size:12px; margin-top:8px; } .note.err { color:#ff9d8e; } .note.ok { color:var(--ok); } .problem { color:#ff9d8e; font-size:12px; margin:2px 0; }
   #toast { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); background:#14181d; border:1px solid var(--line); padding:10px 16px; border-radius:8px; max-width:80vw; display:none; }
   #toast.err { border-color:var(--bad); } #toast.ok { border-color:var(--ok); }
   .exp { display:flex; gap:6px; margin-top:8px; } .exp input { flex:1; }
@@ -98,9 +98,10 @@
     <h2 style="margin-top:16px">Statistics</h2>
     <div class="stats" id="stats"></div>
     <h2 style="margin-top:16px">Export</h2>
-    <div class="exp"><input type="text" id="dir" title="Folder"></div>
+    <div class="exp"><input type="text" id="dir" title="Folder where the map is saved (full path; remembered for next time)" spellcheck="false"><button id="dirreset" title="Use the game's maps folder again">Default</button></div>
+    <div class="note" id="dirStatus"></div>
     <div class="exp"><button class="primary" id="export">Export map</button><button id="open" disabled>Open folder</button><button id="download">Download map (.zip)</button></div>
-    <div class="note" id="exportNote">Writes the map (.s2m), its preview picture (.bmp) and a fairness report. Copy the .s2m and .bmp into the game's maps folder, or export straight there. "Download" saves the same files as a zip in your browser's download folder.</div>
+    <div class="note" id="exportNote">Writes the map (.s2m), its preview picture (.bmp) and a fairness report. Copy the .s2m and .bmp into the game's maps folder, or export straight there. "Download" saves the same files as a zip in your browser's download folder — no special rights needed. The folder above is remembered; type or paste its full path (in Explorer: click the address bar and copy).</div>
   </section>
 </main>
 <footer id="about">
@@ -130,6 +131,7 @@ const api = {
   generate(cfg) { return this.call("/api/generate", cfg); },
   nextFair(cfg) { return this.call("/api/nextfair", cfg); },
   exportMap(cfg, dir) { return this.call("/api/export", { config: cfg, dir }); },
+  checkDir(dir) { return this.call("/api/checkdir", { dir }); },
   openFolder(dir) { return this.call("/api/openfolder", { dir }); },
   ping() { return this.call("/api/ping"); },
   quit() { return this.call("/api/quit", {}); },
@@ -139,7 +141,7 @@ const $ = id => document.getElementById(id);
 let info, cfg, last = null, prevRes = null, timer = null, busy = false, again = false, exportedDir = null;
 const layerState = { diff: false, terrain: true, trees: true, stones: false, animals: false, ore: false, fish: false, sites: false, starts: true, rings: true, harbors: true };
 
-function toast(msg, kind) { const t = $("toast"); t.textContent = msg; t.className = kind || ""; t.style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = "none", kind === "err" ? 9000 : 4000); }
+function toast(msg, kind) { const t = $("toast"); t.textContent = msg; t.className = kind || ""; t.style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = "none", kind === "err" ? 20000 : 4000); }
 function b64bytes(s) { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
 function presetSliders(key) { const p = info.presets.find(p => p.key === key); const o = {}; info.sliders.forEach(s => o[s.key] = s.default); Object.assign(o, p ? p.sliders : {}); return o; }
 function randSeed() { return Math.floor(Math.random() * 4294967295); }
@@ -163,7 +165,7 @@ function buildUI() {
   $("sliders").innerHTML = html;
   $("layers").innerHTML = [["terrain", "Terrain"], ["trees", "Trees"], ["stones", "Rocks (stone)"], ["animals", "Animals"], ["ore", "Ore"], ["fish", "Fish"], ["sites", "Building sites"], ["starts", "Starts"], ["harbors", "Harbour spots"], ["rings", "Fairness area"]]
     .map(([k, l]) => `<label><input type="checkbox" data-layer="${k}" ${layerState[k] ? "checked" : ""}> ${l}</label>`).join("");
-  $("dir").value = info.exportDir;
+  $("dir").value = info.exportDir; checkDir();
   // first-open demo: Gold Rush, seed 3; ?preset=&seed=&players=&size=&terrain= overrides it
   const q = new URLSearchParams(location.search), pk = info.presets.some(p => p.key === q.get("preset")) ? q.get("preset") : "gold_rush";
   cfg = { seed: q.has("seed") ? Math.max(0, Math.floor(+q.get("seed")) || 0) : 3, size: info.sizes.includes(+q.get("size")) ? +q.get("size") : 125,
@@ -345,7 +347,7 @@ function report(res) {
 function applyRemote() {
   if (!info.remote) return;
   // a remote browser cannot write to the generator computer's folders or quit it: only generate and download
-  ["quit", "open", "export", "dir"].forEach(id => { const el = $(id); el.style.display = "none"; });
+  ["quit", "open", "export", "dir", "dirreset", "dirStatus"].forEach(id => { const el = $(id); el.style.display = "none"; });
   $("download").classList.add("primary");
   $("exportNote").textContent = "You are connected over the network: use \"Download map (.zip)\", unpack it and copy the .s2m and .bmp into the game's maps folder (Documents\\S2\\maps on Windows).";
 }
@@ -360,9 +362,23 @@ $("download").onclick = async () => {
 };
 $("download").disabled = false;
 $("nextfair").onclick = async () => { try { $("nextfair").disabled = true; const r = await api.nextFair(cfg); cfg.seed = r.seed; cfg.name = ""; syncForm(); schedule(); } catch (e) { toast(e.message, "err"); } $("nextfair").disabled = false; };
+let checkTimer = null;
+async function checkDir() {
+  const el = $("dirStatus"); if (info.remote) return;
+  try {
+    const r = await api.checkDir($("dir").value.trim());
+    el.className = "note " + (r.ok ? "ok" : "err");
+    el.textContent = r.ok ? "✔ This folder can be written to" + (r.exists ? "." : " (it will be created).") : "✘ " + r.error + " " + (r.hint || "");
+    $("download").classList.toggle("primary", !r.ok);
+  } catch (e) { el.textContent = ""; }
+}
+$("dir").addEventListener("input", () => { clearTimeout(checkTimer); checkTimer = setTimeout(checkDir, 400); });
+$("dirreset").onclick = () => { $("dir").value = info.defaultExportDir; checkDir(); };
 $("export").onclick = async () => {
-  try { const r = await api.exportMap(cfg, $("dir").value.trim()); exportedDir = r.dir; $("open").disabled = false; toast("Saved " + r.files[0] + " and its preview to " + r.dir, "ok"); }
-  catch (e) { toast(e.message, "err"); }
+  try { const r = await api.exportMap(cfg, $("dir").value.trim()); exportedDir = r.dir; $("dir").value = r.dir; $("open").disabled = false; toast("Saved " + r.files[0] + " and its preview to " + r.dir, "ok"); checkDir(); }
+  catch (e) {
+    toast(e.message, "err"); $("dirStatus").className = "note err"; $("dirStatus").textContent = "✘ " + e.message; $("download").classList.add("primary");
+  }
 };
 $("open").onclick = () => api.openFolder(exportedDir || $("dir").value.trim()).catch(e => toast(e.message, "err"));
 $("quit").onclick = async () => { try { await api.quit(); } catch (e) { /* server is gone */ } document.body.innerHTML = '<p style="font:18px sans-serif;margin:4em auto;max-width:28em">The generator has been closed. You can close this tab.</p>'; };

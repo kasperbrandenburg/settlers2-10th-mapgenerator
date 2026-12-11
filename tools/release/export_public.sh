@@ -99,7 +99,15 @@ else
   cp -R "$TMP"/. "$PUB"/
   git -C "$PUB" add -A
   if git -C "$PUB" diff --cached --quiet; then echo "nothing to publish: the public tree is already up to date"; exit 0; fi
+  # the private commit subjects since the previous export, so that issue references ("refs #N") survive the squashing
+  PREV="$(git -C "$PUB" log -1 --format=%s main | sed -n 's/^Update from private repository (\([0-9a-f]*\)).*/\1/p')"
+  NOTES=""
+  if [ -n "$PREV" ] && git -C "$SRC" cat-file -e "$PREV^{commit}" 2>/dev/null; then
+    NOTES="$(git -C "$SRC" log --no-merges --format='- %s' "$PREV..HEAD" | grep -v '/Users/' || true)"
+  fi
   git -C "$PUB" commit -q -m "Update from private repository ($REV)
+
+$NOTES
 
 Co-authored-by: Copilot App <223556219+Copilot@users.noreply.github.com>"
 fi

@@ -100,6 +100,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/nextfair", s.nextFair)
 	mux.HandleFunc("/api/download", s.download)
 	mux.HandleFunc("/api/export", s.localOnlyHandler(s.export))
+	mux.HandleFunc("/api/checkdir", s.localOnlyHandler(s.checkDir))
 	mux.HandleFunc("/api/openfolder", s.localOnlyHandler(s.openFolder))
 	mux.HandleFunc("/api/quit", s.localOnlyHandler(func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]bool{"ok": true})
@@ -265,17 +266,6 @@ func (s *Server) ping(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]string{"app": "s2mapgen", "version": Version})
 }
 
-// DefaultExportDir is the folder the game reads user maps from.
-func DefaultExportDir() string {
-	home, _ := os.UserHomeDir()
-	for _, p := range []string{filepath.Join(home, "Documents", "S2", "maps"), filepath.Join(home, "Documents")} {
-		if st, err := os.Stat(p); err == nil && st.IsDir() {
-			return p
-		}
-	}
-	return home
-}
-
 func (s *Server) info(w http.ResponseWriter, r *http.Request) {
 	remote := !isLoopbackAddr(r.RemoteAddr)
 	type fam struct {
@@ -287,12 +277,12 @@ func (s *Server) info(w http.ResponseWriter, r *http.Request) {
 	for _, f := range gen.Families {
 		fams = append(fams, fam{f.Key, f.Label, f.Experimental})
 	}
-	exportDir := DefaultExportDir()
+	exportDir, defaultDir := ExportDir(), DefaultExportDir()
 	if remote {
-		exportDir = "" // do not reveal the host's paths to remote clients
+		exportDir, defaultDir = "", "" // do not reveal the host's paths to remote clients
 	}
 	writeJSON(w, map[string]interface{}{"version": Version, "commit": Commit, "buildDate": BuildDate, "repo": RepoURL, "credit": Credit, "algo": gen.Algo, "sliders": gen.Sliders, "presets": gen.Presets, "layouts": gen.Layouts, "tolerances": gen.Tolerances, "families": fams,
-		"exportDir": exportDir, "remote": remote, "lan": s.LAN, "sizes": []int{81, 101, 125, 151, 175, 201, 255}, "players": []int{2, 3, 4, 5, 6}, "minSize": gen.MinSize, "seaMinSize": gen.SeaMinSize, "os": runtime.GOOS})
+		"exportDir": exportDir, "defaultExportDir": defaultDir, "remote": remote, "lan": s.LAN, "sizes": []int{81, 101, 125, 151, 175, 201, 255}, "players": []int{2, 3, 4, 5, 6}, "minSize": gen.MinSize, "seaMinSize": gen.SeaMinSize, "os": runtime.GOOS})
 }
 
 type previewJSON struct {
@@ -479,24 +469,60 @@ func (s *Server) export(w http.ResponseWriter, r *http.Request) {
 		fail(w, 409, "This map is not fair for every player ("+strings.Join(res.Report.Problems, "; ")+"). Pick another seed or use \"Find a fair seed\".")
 		return
 	}
-	dir := req.Dir
+	env := SystemEnv()
+	dir := ExpandDir(env, req.Dir)
 	if dir == "" {
-		dir = DefaultExportDir()
+		dir = ExportDir()
+	}
+	if !filepath.IsAbs(dir) {
+		fail(w, 400, "Please enter the full path of the folder (for example "+exampleDir(env)+"), or use \"Download map (.zip)\".")
+		return
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
-		fail(w, 500, "The folder could not be created: "+dir)
+		fail(w, 500, "Could not create the folder "+dir+": "+Reason(err)+". "+Hint(env.GOOS))
 		return
 	}
 	s2m, bmp := res.Files()
 	rep, _ := json.MarshalIndent(map[string]interface{}{"config": res.Cfg, "algo": gen.Algo, "fairness": res.Report}, "", " ")
 	files := map[string][]byte{res.Cfg.Name + ".s2m": s2m, res.Cfg.Name + ".bmp": bmp, res.Cfg.Name + "_fairness.json": append(rep, '\n')}
-	for name, data := range files {
-		if err := os.WriteFile(filepath.Join(dir, name), data, 0o644); err != nil {
-			fail(w, 500, "Could not write "+name+" (is the folder writable?).")
+	for _, name := range []string{res.Cfg.Name + ".s2m", res.Cfg.Name + ".bmp", res.Cfg.Name + "_fairness.json"} {
+		if err := os.WriteFile(filepath.Join(dir, name), files[name], 0o644); err != nil {
+			fail(w, 500, "Could not write "+filepath.Join(dir, name)+": "+Reason(err)+". "+Hint(env.GOOS))
 			return
 		}
 	}
+	saveSettings(settings{ExportDir: dir})
 	writeJSON(w, map[string]interface{}{"dir": dir, "files": []string{res.Cfg.Name + ".s2m", res.Cfg.Name + ".bmp", res.Cfg.Name + "_fairness.json"}})
+}
+
+func exampleDir(e Env) string {
+	if e.GOOS == "windows" {
+		return `C:\Users\<you>\Documents\S2\maps`
+	}
+	return "/home/<you>/Documents/S2/maps"
+}
+
+// checkDir tells the UI whether a folder can be written to, without creating it or leaving a file behind.
+func (s *Server) checkDir(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Dir string `json:"dir"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16)).Decode(&req); err != nil {
+		fail(w, 400, "The request could not be read.")
+		return
+	}
+	env := SystemEnv()
+	dir := ExpandDir(env, req.Dir)
+	if dir == "" {
+		dir = ExportDir()
+	}
+	out := map[string]interface{}{"dir": dir, "ok": true, "exists": env.IsDir(dir)}
+	if !filepath.IsAbs(dir) {
+		out["ok"], out["error"] = false, "Enter the full path of the folder, for example "+exampleDir(env)+"."
+	} else if err := CheckWritable(dir); err != nil {
+		out["ok"], out["error"], out["hint"] = false, "Cannot write to "+dir+": "+Reason(err)+".", Hint(env.GOOS)
+	}
+	writeJSON(w, out)
 }
 
 func (s *Server) openFolder(w http.ResponseWriter, r *http.Request) {
