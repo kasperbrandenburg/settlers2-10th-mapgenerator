@@ -2,11 +2,13 @@
 """Golden fixtures for the generator oracle: config -> sha256 of the .s2m and .bmp (hashes only; nothing from the game is stored).
 
   python3 tools/s2m_golden.py --update   # rewrite tests/golden/golden.json from this Python oracle (after an intentional algo change)
-  python3 tools/s2m_golden.py            # verify the Python oracle against the file
+  python3 tools/s2m_golden.py            # verify the Python oracle against the file (all CPUs)
+  python3 tools/s2m_golden.py --quick    # only maps up to 125x125 (CI on every push; the release runs the full set)
 The Go test (app/internal/gen/golden_test.go) checks the same file, so Python and Go are byte-identical for every listed config.
 """
 import hashlib
 import json
+import multiprocessing
 import os
 import sys
 import time
@@ -91,9 +93,13 @@ def main(a):
         open(FILE, "a").write("\n")
         return
     want = json.load(open(FILE))
+    cases = want["cases"]
+    if "--quick" in a:
+        cases = [c for c in cases if c["config"].get("size", 125) <= 125]
+    with multiprocessing.Pool() as pool:
+        gots = pool.map(digest, [c["config"] for c in cases])
     bad = 0
-    for case in want["cases"]:
-        got = digest(case["config"])
+    for case, got in zip(cases, gots):
         ok = got["sha256_s2m"] == case["sha256_s2m"] and got["sha256_bmp"] == case["sha256_bmp"]
         bad += not ok
         print("OK  " if ok else "FAIL", case["config"]["name"])

@@ -1,74 +1,76 @@
 name: CI
 
+# Free-tier budget (private repository: Linux 1x, Windows 2x, macOS 10x minutes): everything runs on Linux, Windows only on main/manual runs,
+# no macOS runner at all. arm64 determinism is covered by running the arm64 golden test under qemu on Linux; macOS binaries are cross-compiled here
+# and verified locally by the maintainer before a release (docs/release.md). A full run (all seeds, all golden sizes) is `workflow_dispatch`.
 on:
   push:
     branches: [main]
+    paths-ignore: ["**/*.md", "docs/**", "LICENSE", "NOTICE", ".github/ISSUE_TEMPLATE/**"]
   pull_request:
+    paths-ignore: ["**/*.md", "docs/**", "LICENSE", "NOTICE", ".github/ISSUE_TEMPLATE/**"]
+  workflow_dispatch:
+    inputs:
+      full:
+        description: "Run the full test suites (no -short, all golden sizes)"
+        type: boolean
+        default: true
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SHORT: ${{ github.event_name == 'workflow_dispatch' && inputs.full && ' ' || '-short' }}
+
 jobs:
-  go:
-    name: Go tests (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-    defaults:
-      run:
-        working-directory: app
+  linux:
+    name: Linux (tests, cross-builds, arm64 under qemu)
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-go@v5
         with:
           go-version: stable
-          cache: false
-      - run: go vet ./...
-      # unit tests, fairness and stability tests, and byte-for-byte parity with the Python oracle (tests/golden/golden.json)
-      - run: go test ./...
+          cache-dependency-path: app/go.mod
+      - name: Go build cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/go-build
+          key: gobuild-${{ runner.os }}-${{ hashFiles('app/**/*.go') }}
+          restore-keys: gobuild-${{ runner.os }}-
+      - name: Vet and test (includes byte-for-byte parity with the Python oracle, tests/golden/golden.json)
+        working-directory: app
+        run: go vet ./... && go test $SHORT ./...
+      - name: Cross-build every release target (CGO off)
+        working-directory: app
+        run: |
+          for t in windows/amd64 windows/arm64 linux/arm64 darwin/amd64 darwin/arm64; do
+            CGO_ENABLED=0 GOOS=${t%/*} GOARCH=${t#*/} go build -trimpath -o /dev/null ./cmd/s2mapgen
+            echo "built $t"
+          done
+      - name: Golden hashes on arm64 (fused multiply-add must not change a byte), run under qemu
+        working-directory: app/internal/gen
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq qemu-user-static
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go test -c -o /tmp/gen.arm64.test .
+          qemu-aarch64-static /tmp/gen.arm64.test -test.run 'TestGolden' -test.short
 
   go-minimum:
     name: Go minimum version (go.mod)
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: app
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-go@v5
         with:
           go-version-file: app/go.mod
-          cache: false
-      - run: go build ./...
-      - run: go test ./...
-
-  cross-build:
-    name: Cross-build ${{ matrix.goos }}/${{ matrix.goarch }}
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {goos: windows, goarch: amd64}
-          - {goos: windows, goarch: arm64}
-          - {goos: linux, goarch: arm64}
-          - {goos: darwin, goarch: amd64}
-          - {goos: darwin, goarch: arm64}
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-go@v5
-        with:
-          go-version: stable
-          cache: false
-      - name: Build (CGO off)
+          cache-dependency-path: app/go.mod
+      - name: Build and parity test with the language minimum
         working-directory: app
-        env:
-          CGO_ENABLED: "0"
-          GOOS: ${{ matrix.goos }}
-          GOARCH: ${{ matrix.goarch }}
-        run: go build -trimpath -o /dev/null ./cmd/s2mapgen
+        run: go build ./... && go test -short -run 'TestGolden' ./internal/gen
 
   python-oracle:
     name: Python oracle vs golden hashes
@@ -80,7 +82,23 @@ jobs:
           python-version: "3.x"
       - name: Byte-compile the tools
         run: python -m compileall -q tools
-      - name: Generate every golden configuration and compare the hashes
-        run: python tools/s2m_golden.py
+      - name: Golden configurations (maps up to 125x125; all sizes on a full run)
+        run: python tools/s2m_golden.py ${{ github.event_name == 'workflow_dispatch' && inputs.full && ' ' || '--quick' }}
       - name: Publication scan (paths, e-mail addresses, game files, big files, tokens)
         run: python tools/release/scan_public.py .
+
+  windows:
+    name: Windows (tests)
+    # Windows minutes count double: main pushes and manual runs only, not pull requests
+    if: github.event_name != 'pull_request'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache-dependency-path: app/go.mod
+      - name: Test (short)
+        working-directory: app
+        shell: bash
+        run: go test $SHORT ./...

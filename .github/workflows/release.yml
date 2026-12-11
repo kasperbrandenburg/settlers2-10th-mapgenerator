@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   release:
-    runs-on: macos-latest   # a Mac is needed for `lipo` (universal macOS binary); Go cross-compiles the rest
+    runs-on: ubuntu-latest   # Go cross-compiles every target; no macOS runner (private-repository free tier), see docs/release.md
     steps:
       - uses: actions/checkout@v6
         with:
@@ -19,15 +19,22 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: stable
-          cache: false
+          cache-dependency-path: app/go.mod
       - uses: actions/setup-python@v5
         with:
           python-version: "3.x"
 
-      - name: Test (Go) and verify the Python oracle
+      - name: Test (Go, all suites) and verify the Python oracle (all golden sizes)
         run: |
           cd app && go vet ./... && go test ./...
           cd .. && python3 tools/s2m_golden.py
+
+      - name: Golden hashes on arm64 under qemu
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq qemu-user-static
+          cd app/internal/gen
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go test -c -o /tmp/gen.arm64.test .
+          qemu-aarch64-static /tmp/gen.arm64.test -test.run 'TestGolden'
 
       - name: Build release archives
         env:
@@ -37,13 +44,26 @@ jobs:
           export SOURCE_DATE_EPOCH="$(git log -1 --pretty=%ct)"
           sh app/build.sh
 
-      - name: Smoke test the macOS binary built here
+      - name: Smoke test the linux/amd64 binary (version, golden hashes, server)
         run: |
-          bin=app/dist/bin/s2mapgen-darwin-arm64
+          bin="$PWD/app/dist/bin/s2mapgen-linux-amd64"
           "$bin" --version
-          out="$(mktemp -d)"
-          "$bin" generate "$out" --seed 1 --preset islands --hash | tail -3
-          ls "$out"
+          python3 tools/release/golden_cli_check.py "$bin" 12
+          "$bin" --no-browser --port 18999 --idle 120 &
+          pid=$!
+          for i in 1 2 3 4 5 6 7 8 9 10; do curl -fs http://127.0.0.1:18999/api/info && break; sleep 1; done
+          curl -fs http://127.0.0.1:18999/api/info | grep -q '"version"'
+          kill $pid
+
+      - name: Check the other archives (contents and file types)
+        run: |
+          cd app/dist/release
+          ls -l
+          [ "$(ls | grep -c -E '\.(zip|tar\.gz)$')" = 6 ]
+          for f in ../bin/*; do file "$f"; done
+          for a in *.tar.gz; do tar tzf "$a" | grep -q -E '/s2mapgen$'; done
+          for a in *.zip; do unzip -l "$a" | grep -q 's2mapgen.exe'; done
+          sha256sum -c SHA256SUMS
 
       - name: Release notes from CHANGELOG.md
         env:
@@ -57,7 +77,7 @@ jobs:
             case "$ver" in *-*) echo; echo "> **Pre-release ($ver):** for testing; the final $base may differ. The Windows and Linux binaries have not been runtime-tested by the author yet." ;; esac
             echo
             echo "### Downloads"
-            echo "Pick the archive for your system (\`windows\` .zip; \`linux\`/\`darwin\` .tar.gz; \`darwin-universal\` runs on Intel and Apple-silicon Macs) and check it against \`SHA256SUMS\`."
+            echo "Pick the archive for your system (\`windows\` .zip; \`linux\`/\`darwin\` .tar.gz; Macs: \`darwin-arm64\` for Apple silicon, \`darwin-amd64\` for Intel) and check it against \`SHA256SUMS\`."
             echo
             echo "**The binaries are not code-signed.** macOS: right-click → Open, or \`xattr -d com.apple.quarantine s2mapgen\`. Windows: SmartScreen → More info → Run anyway."
           } >> notes.md

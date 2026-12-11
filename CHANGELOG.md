@@ -24,7 +24,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - Played in the game by the project owner: 2-player 125x125 round-island maps (load, play, skirmish thumbnail), maps with ore patches, rocks and animals (earlier algorithm version), and a research test map with harbour, shipyard, ship, expedition and goods transport. **Not yet played:** 3/5/6-player maps, most other layouts and sizes, the Seafaring layout's own maps, harbour pads and building zones in the other layouts, stable generation (algo v8-v10), the newest thumbnail style, non-summer terrain families. In-game test reports are welcome.
 
 ### Known limits
-- Windows and Linux binaries are cross-compiled and not yet run by the author; the macOS builds were run (not signed or notarised).
+- Windows and Linux binaries are cross-compiled and not yet run by the author; the macOS builds (separate Apple-silicon and Intel archives, no universal binary yet) were run by the author on a Mac. Nothing is signed or notarised.
 - Seafaring: 2 and 4 players only. Non-summer terrain families are experimental.
 - Algorithm version `v10`: maps from earlier development versions are not reproducible.
 

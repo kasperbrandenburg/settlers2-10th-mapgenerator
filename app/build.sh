@@ -1,6 +1,6 @@
 #!/bin/sh
 # Release build: cross-compiles the single binary for every supported OS/arch (pure Go, CGO off), packs it with LICENSE, NOTICE and README into
-# archives (zip for Windows, tar.gz for Linux/macOS), optionally a universal macOS binary, and writes SHA256SUMS. Everything lands in ./dist (git-ignored).
+# archives (zip for Windows, tar.gz for Linux/macOS), (a universal macOS binary only with UNIVERSAL=1 on a Mac), and writes SHA256SUMS. Everything lands in ./dist (git-ignored).
 #
 #   ./build.sh                  all targets, version from `git describe` (or 0.1.0-dev)
 #   VERSION=0.1.0 ./build.sh    explicit version (the release workflow passes the tag without the leading "v")
@@ -53,8 +53,8 @@ for t in $TARGETS; do
   pack "$os" "$arch" "$out" "$ext"
 done
 
-# universal macOS binary (needs `lipo`, i.e. a Mac): one archive for Intel and Apple silicon
-if [ -f dist/bin/s2mapgen-darwin-arm64 ] && [ -f dist/bin/s2mapgen-darwin-amd64 ] && command -v lipo >/dev/null 2>&1; then
+# universal macOS binary (UNIVERSAL=1, needs `lipo`, i.e. a Mac): one archive for Intel and Apple silicon; not part of the CI release
+if [ "${UNIVERSAL:-0}" = 1 ] && [ -f dist/bin/s2mapgen-darwin-arm64 ] && [ -f dist/bin/s2mapgen-darwin-amd64 ] && command -v lipo >/dev/null 2>&1; then
   lipo -create -output dist/bin/s2mapgen-darwin-universal dist/bin/s2mapgen-darwin-arm64 dist/bin/s2mapgen-darwin-amd64
   echo "built dist/bin/s2mapgen-darwin-universal"
   pack darwin universal dist/bin/s2mapgen-darwin-universal ""

@@ -133,6 +133,10 @@ func TestHarborPadsHaveRoomToBuild(t *testing.T) {
 func TestHarborsInEveryLayout(t *testing.T) {
 	type tot struct{ maps, fair, withPads, pads int }
 	stats := map[string]*tot{}
+	seeds := uint32(3)
+	if testing.Short() {
+		seeds = 2 // CI on every push; the release workflow and local runs use all three
+	}
 	for _, layout := range []string{"classic", "ragged", "river", "archipelago", "lakes", "walls", "seafaring"} {
 		for _, players := range []int{2, 3, 4, 5, 6} {
 			size := 125
@@ -146,7 +150,7 @@ func TestHarborsInEveryLayout(t *testing.T) {
 				size = map[int]int{2: 125, 4: 201}[players]
 			}
 			for _, preset := range []string{"continent", "islands"} {
-				for seed := uint32(1); seed <= 3; seed++ {
+				for seed := uint32(1); seed <= seeds; seed++ {
 					r, err := Generate(Config{Seed: seed, Players: players, Size: size, Layout: layout, Preset: preset})
 					if err != nil {
 						t.Fatalf("%s %dp: %v", layout, players, err)

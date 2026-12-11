@@ -1,10 +1,10 @@
 # Release guide and pre-publication checklist
 
 ## 1. What a release is
-`git tag vX.Y.Z && git push origin vX.Y.Z` triggers `.github/workflows/release.yml`, which on a macOS runner (needed for `lipo`)
-1. runs `go vet`, `go test` (including byte-for-byte parity with the Python oracle) and the oracle's golden check,
+`git tag vX.Y.Z && git push origin vX.Y.Z` triggers `.github/workflows/release.yml`, which on one **Linux** runner (no macOS runner: free tier, see below)
+1. runs `go vet`, `go test` (including byte-for-byte parity with the Python oracle), the oracle's full golden check and the arm64 golden test under qemu,
 2. builds with `sh app/build.sh` (pure Go, `CGO_ENABLED=0`, `-trimpath`, version/commit/date injected with `-ldflags`),
-3. smoke-tests the macOS binary (`--version`, one `generate`),
+3. smoke-tests the linux/amd64 binary (`--version`, 12 golden CLI hashes, server + `/api/info`) and checks the archives (six, contents, `SHA256SUMS`),
 4. writes the release notes from the matching section of `CHANGELOG.md` plus the download/unsigned-binary notes,
 5. creates the GitHub release with all archives and `SHA256SUMS` (a tag with a `-` such as `v0.2.0-rc1` becomes a pre-release).
 
@@ -12,26 +12,41 @@
 |---|---|
 | `s2mapgen-X.Y.Z-windows-amd64.zip`, `-windows-arm64.zip` | `s2mapgen.exe`, LICENSE, NOTICE, README.md, CHANGELOG.md |
 | `s2mapgen-X.Y.Z-linux-amd64.tar.gz`, `-linux-arm64.tar.gz` | `s2mapgen`, LICENSE, NOTICE, README.md, CHANGELOG.md |
-| `s2mapgen-X.Y.Z-darwin-amd64.tar.gz`, `-darwin-arm64.tar.gz` | same, single architecture |
-| `s2mapgen-X.Y.Z-darwin-universal.tar.gz` | one binary for Intel and Apple-silicon Macs (`lipo`) |
+| `s2mapgen-X.Y.Z-darwin-amd64.tar.gz` (Intel), `-darwin-arm64.tar.gz` (Apple silicon) | same; a universal binary (`lipo`, needs a Mac) is only built locally with `UNIVERSAL=1 sh app/build.sh` |
 | `SHA256SUMS` | checksums of all archives (`shasum -a 256 -c SHA256SUMS`) |
 
 The Wine/editor automation driver (`tools/winedriver`, needs Go 1.20) is never built or shipped. The Windows binaries use the console subsystem: double-clicking opens a console window that stays open
 while the generator runs (a hidden-console build would make `s2mapgen generate` print nothing in a terminal; it is on the roadmap).
 
 **Version numbers:** Semantic Versioning, `0.x` until the settings and the algorithm settle. Bump the generator algorithm (`ALGO`/`Algo`) whenever existing seeds change and say so in the changelog.
-**Go policy:** `app/go.mod` says `go 1.22` (language minimum, built and vetted with Go 1.22.12 in CI; note that test binaries of Go 1.22 abort on current macOS, so macOS CI uses the stable toolchain); releases are built with the current stable Go.
+**Go policy:** `app/go.mod` says `go 1.22` (language minimum, built and vetted with Go 1.22.12 in CI; the Go 1.22 job builds and runs the golden parity test on Linux; test binaries of Go 1.22 abort on current macOS); releases are built with the current stable Go.
 
 ## 2. Local build and verification (done 2026-12-11 on an Apple-silicon Mac)
 ```
-cd app && VERSION=0.1.0-test sh build.sh          # all six targets + universal macOS + archives + SHA256SUMS in app/dist (git-ignored)
+cd app && VERSION=0.1.0-test sh build.sh          # all six targets + archives (+ a universal macOS binary with `UNIVERSAL=1`) + SHA256SUMS in app/dist (git-ignored)
 python3 tools/release/golden_cli_check.py app/dist/bin/s2mapgen-darwin-arm64 12
 python3 tools/release/golden_cli_check.py app/dist/bin/s2mapgen-darwin-amd64 12 --arch x86_64     # Rosetta
 ```
 Results: every target builds; `file` reports Mach-O arm64 / x86_64 / universal, ELF 64-bit statically linked (amd64, arm64) and PE32+ console executables (amd64, arm64);
-`--version` works on arm64, on x86_64 through Rosetta and on the universal binary; **12 of 12 golden configurations (classic, layouts, rotation, seafaring, harbours, rolls) produce identical SHA-256 hashes
+`--version` works on arm64, on x86_64 through Rosetta and on the universal binary (built locally); **12 of 12 golden configurations (classic, layouts, rotation, seafaring, harbours, rolls) produce identical SHA-256 hashes
 on darwin/arm64 and on darwin/amd64 (Rosetta)**, the same hashes as the Python oracle; the arm64 binary starts the server and `/api/info` answers (version, commit, algo, credit).
 **Not runtime-tested here: the Windows and Linux executables** (cross-compiled, same code, static). Test request below.
+
+### CI budget (private repository, free tier)
+GitHub-hosted minutes of a **private** repository count against the free quota (2000 min/month on the Free plan) with multipliers **Linux 1x, Windows 2x, macOS 10x**; public repositories are free.
+`ci.yml` therefore uses Linux for everything, Windows only for pushes to `main` and manual runs (not pull requests), no macOS runner, path filters (docs-only changes run nothing),
+`concurrency` (a newer push cancels the older run), the Go build cache, `go test -short` on pushes (the full suites: *Actions → CI → Run workflow*, and always in the release workflow)
+and a parallel `--quick` Python golden check (maps up to 125x125). arm64 determinism (Go may fuse multiply-add on arm64) is covered by running the arm64 golden test under `qemu-aarch64-static` on Linux.
+Cross-OS identity is therefore checked by golden hashes on Linux amd64, Linux arm64 (emulated) and Windows in CI, and on macOS arm64 + amd64 (Rosetta) locally by the maintainer.
+Roadmap: once the repository is public (free runners) a macOS job (full suite, instance-file/open-browser paths, `lipo` universal binary) can be added.
+
+### Before tagging: local macOS verification (the maintainer's Mac)
+```
+cd app && VERSION=X.Y.Z-test UNIVERSAL=1 sh build.sh
+python3 ../tools/release/golden_cli_check.py dist/bin/s2mapgen-darwin-arm64 12
+python3 ../tools/release/golden_cli_check.py dist/bin/s2mapgen-darwin-amd64 12 --arch x86_64     # Rosetta
+dist/bin/s2mapgen-darwin-arm64 --version; dist/bin/s2mapgen-darwin-arm64 --no-browser --port 18998 &   # then: curl http://127.0.0.1:18998/api/info ; kill %1
+```
 
 ## 3. Unsigned binaries (documented, signing later)
 * **macOS Gatekeeper:** downloaded binaries are quarantined. Right-click → Open, or `xattr -d com.apple.quarantine ./s2mapgen`. Roadmap: Apple Developer ID signing + `notarytool` notarisation in the release workflow.

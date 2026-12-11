@@ -21,8 +21,8 @@ and runs as **one small executable** for Windows, macOS and Linux — no install
 * **Ore, rocks and animals** modelled on the statistics of the shipped maps: coherent ore patches, rock clumps, hunting animals, fish.
 * **Stable generation.** Changing one slider changes only what it governs; you can re-roll just the forests, just the ore, just the islands — and keep the land you like.
   A "highlight what changed" switch shows the difference.
-* **Reproducible.** Same version + seed + settings = the same files, byte for byte: the Go program is checked against a Python reference implementation (macOS arm64 and Intel on the author's
-  machine, Linux and Windows in CI).
+* **Reproducible.** Same version + seed + settings = the same files, byte for byte: the Go program is checked against a Python reference implementation (CI: Linux amd64, Linux arm64 under emulation and Windows; the author also
+  checks macOS arm64 and Intel locally before each release).
 * **Honest thumbnails.** The thumbnail in the skirmish menu never reveals ore, rocks, animals or fish.
 
 | Round island, 4 players | River land, 3 players | Overlays for the map author |
@@ -31,7 +31,7 @@ and runs as **one small executable** for Windows, macOS and Linux — no install
 
 ## Quick start (download)
 1. Download the archive for your system from the [Releases](https://github.com/kasperbrandenburg/settlers2-10th-mapgenerator/releases) page and unpack it
-   (Windows `.zip`, Linux/macOS `.tar.gz`; `SHA256SUMS` lets you verify the download).
+   (Windows `.zip`, Linux/macOS `.tar.gz`; on a Mac take `darwin-arm64` for Apple silicon or `darwin-amd64` for Intel; `SHA256SUMS` lets you verify the download).
 2. Start `s2mapgen` (double-click on Windows; keep the console window open while you work). Your browser opens the generator.
    *The binaries are not code-signed yet:* on **macOS** right-click → Open (or `xattr -d com.apple.quarantine s2mapgen`), on **Windows** SmartScreen → "More info" → "Run anyway".
 3. Pick a preset, layout, player count and size, move the sliders, press the dice for a new seed. The right-hand panel tells you whether every player gets the same.
@@ -68,7 +68,7 @@ sizes other than 125; maps made by the Seafaring layout itself and the harbour p
 versions v8–v10; the newest thumbnail style in the skirmish menu; terrain families other than summer.
 
 **Other limits**
-* The Windows and Linux executables are cross-compiled from the same code; they have not been run by the author yet (see [docs/release.md](docs/release.md)); the macOS builds were.
+* The Windows and Linux executables are cross-compiled from the same code; they have not been run by the author yet (see [docs/release.md](docs/release.md)); the macOS builds are cross-compiled too and were run by the author on a Mac.
 * Seafaring is available for 2 and 4 players; 3/5/6 players are on the roadmap.
 * Maps made by an older version number are not reproducible by a newer one (the algorithm is versioned: the UI shows `algo vN`).
 * **LAN mode** (`--lan`) has no authentication — use it on trusted home networks only ([SECURITY.md](SECURITY.md)).
