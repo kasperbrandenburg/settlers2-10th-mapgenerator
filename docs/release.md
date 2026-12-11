@@ -52,7 +52,17 @@ Copy the zip to the Windows PC (USB stick, network share, or the LAN demo page) 
 6. Optional: antivirus complaints, Windows on ARM (`windows-arm64`), a Linux box (`linux-amd64`: `tar xzf`, run, same checks).
 Report: OS version, what worked, what did not (text of any error).
 
-## 5. Pre-publication checklist (first release)
+## 5. Staged publication: private repository, release candidate, then public v0.1.0
+The repository was pushed **private** (decision 2026-12-11: "make it public once we have something good"). Order:
+1. **Now (private):** CI green; tag a release candidate `v0.1.0-rc.1` (`git tag -a v0.1.0-rc.1 -m "s2mapgen 0.1.0-rc.1" && git push origin v0.1.0-rc.1`). A tag containing `-` makes a *pre-release*; its notes use the 0.1.0 changelog section.
+   Download for the Windows test with the owner's login: `gh release download v0.1.0-rc.1 -R kasperbrandenburg/settlers2-10th-mapgenerator` (or the web UI while logged in). Release assets of a private repository are visible only to the owner and collaborators; the README's Releases/issue-template links 404 for everyone else.
+2. **Test round:** Windows exe on the PC, in-game tests of the newer maps (README "Not yet confirmed" list); fix findings with new commits (`export_public.sh`, normal push; the first publication's history rewrite is done, no more force pushes) and a further `-rc.N` tag if needed.
+3. **Going public (owner's go-ahead):** update README status/CHANGELOG with the new test results (drop what is now confirmed; keep or shorten "Help us test"), remove "rc" wording, add own screenshots if wanted; then in GitHub:
+   `gh repo edit kasperbrandenburg/settlers2-10th-mapgenerator --visibility public --accept-visibility-change-consequences --description "…" --add-topic settlers2 --add-topic settlers-2 --add-topic map-generator --add-topic go --add-topic procedural-generation --add-topic fan-project --enable-issues`
+   (use `env -u GH_TOKEN -u GITHUB_TOKEN gh` inside the Copilot app), re-run `tools/release/scan_public.py <public clone> --git`, tag `v0.1.0` (release workflow), verify assets and checksums, and (optionally) delete the rc pre-release.
+Behaves differently while private: Actions run (private-repo minutes), releases/issues links are not reachable by others, no public search/stars; nothing in the README depends on a badge.
+
+## 6. Pre-publication checklist (first release)
 | # | Item | Status |
 |---|---|---|
 | 1 | Publication audit (`docs/publication-audit.md`), decisions recorded | ✅ |
@@ -66,7 +76,7 @@ Report: OS version, what worked, what did not (text of any error).
 | 9 | Private history backed up as a git bundle outside both repositories | ✅ `~/Documents/s2-experiments/backup/` |
 | 10 | GitHub settings: *Settings → Emails*: **Keep my email addresses private** and **Block command line pushes that expose my email** | ⏳ owner |
 | 11 | Force-push of the clean history (replaces GitHub's initial commit) | ⏳ owner |
-| 12 | Check the first CI run is green (Actions tab); fix and push if not | ⏳ owner |
+| 12 | Check the first CI run is green (Actions tab); fix and push if not | ⏳ (first run failed: actions/checkout@v4 cannot fetch from the SHA-256 repository; fixed with checkout@v6) |
 | 13 | Tag `v0.1.0`, watch the release workflow, test a downloaded archive | ⏳ owner |
 | 14 | Optional: repository description/topics, enable Discussions, branch protection, Dependabot for actions | ⏳ owner |
 

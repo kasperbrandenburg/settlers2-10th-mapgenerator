@@ -13,7 +13,7 @@ jobs:
   release:
     runs-on: macos-latest   # a Mac is needed for `lipo` (universal macOS binary); Go cross-compiles the rest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
       - uses: actions/setup-go@v5
@@ -50,9 +50,11 @@ jobs:
           GIT_TAG: ${{ github.ref_name }}
         run: |
           ver="${GIT_TAG#v}"
-          awk -v v="$ver" 'BEGIN{p="^## \\[" v "\\]"} $0 ~ p {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md > notes.md
+          base="${ver%%-*}"   # v0.1.0-rc.1 uses the 0.1.0 section of the changelog
+          awk -v v="$base" 'BEGIN{p="^## \\[" v "\\]"} $0 ~ p {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md > notes.md
           [ -s notes.md ] || echo "Release $ver" > notes.md
           {
+            case "$ver" in *-*) echo; echo "> **Pre-release ($ver):** for testing; the final $base may differ. The Windows and Linux binaries have not been runtime-tested by the author yet." ;; esac
             echo
             echo "### Downloads"
             echo "Pick the archive for your system (\`windows\` .zip; \`linux\`/\`darwin\` .tar.gz; \`darwin-universal\` runs on Intel and Apple-silicon Macs) and check it against \`SHA256SUMS\`."
