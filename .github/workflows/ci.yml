@@ -85,7 +85,7 @@ jobs:
       - name: Golden configurations (maps up to 125x125; all sizes on a full run)
         run: python tools/s2m_golden.py ${{ github.event_name == 'workflow_dispatch' && inputs.full && ' ' || '--quick' }}
       - name: Publication scan (paths, e-mail addresses, game files, big files, tokens)
-        run: python tools/release/scan_public.py .
+        run: python tools/release/scan_public.py . && python tools/release/scan_public.py --selftest
 
   windows:
     name: Windows (tests)
