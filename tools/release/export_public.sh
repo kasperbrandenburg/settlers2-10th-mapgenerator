@@ -10,6 +10,8 @@
 # (paths, e-mail addresses, game/map files, big files, tokens), puts the tree into PUBLIC_DIR and commits it with the name-only identity
 # "Kasper Brandenburg <>" (no e-mail). The identity is forced through environment variables AND repo-local git config, because the global
 # configuration of this computer would otherwise supply a personal or work address. Afterwards it scans the public repository including its history.
+# Since the cut-over to pull requests (docs/release.md 4b) the normal way to publish is tools/release/publish_pr.sh; this script is for the first
+# publication and emergencies (it commits straight onto main).
 set -eu
 
 IDENTITY_NAME="Kasper Brandenburg"
@@ -31,41 +33,10 @@ REV="$(git -C "$SRC" rev-parse --short=12 HEAD)"
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
-git -C "$SRC" archive HEAD | tar -x -C "$TMP"
-
-# 1. never public
-rm -rf "$TMP/app/dist" "$TMP/data"
-find "$TMP" \( -name '*.swd' -o -name '.DS_Store' -o -name '__pycache__' \) -prune -exec rm -rf {} +
-
-# 2. personal home paths -> "~" (text files only)
-python3 - "$TMP" <<'PY'
-import os, re, sys
-root = sys.argv[1]
-rx = [(re.compile(r"/Users/[^/\s`'\"]+/"), "~/"), (re.compile(r"/Users/[^/\s`'\"]+"), "~")]
-n = 0
-for d, _, files in os.walk(root):
-    for f in files:
-        p = os.path.join(d, f)
-        if os.path.relpath(p, root) in ("tools/release/scan_public.py", "tools/release/export_public.sh"):
-            continue  # they define the patterns; rewriting them would break the scanner
-        try:
-            b = open(p, "rb").read()
-        except OSError:
-            continue
-        if b"\0" in b[:4096]:
-            continue
-        t = b.decode("utf-8", "replace")
-        u = t
-        for r, s in rx:
-            u = r.sub(s, u)
-        if u != t:
-            open(p, "w", encoding="utf-8").write(u)
-            n += 1
-print(f"sanitised {n} file(s)")
-PY
-
-# 3. gate: nothing that must not be public may remain
-python3 "$TMP/tools/release/scan_public.py" "$TMP"
+# 1-3. archive, remove what must not be public, rewrite personal paths, scan (shared with publish_pr.sh)
+sh "$SRC/tools/release/sanitise_tree.sh" HEAD "$TMP"
+FULL_REV="$(git -C "$SRC" rev-parse HEAD)"
+echo "$FULL_REV" > "$TMP/tools/release/PRIVATE_COMMIT"   # baseline for the pull-request flow (docs/release.md section 4b)
 
 # 4. identity: repo-local config + environment (the global/includeIf configuration of this computer must never be used)
 git -C "$PUB" config user.name "$IDENTITY_NAME"

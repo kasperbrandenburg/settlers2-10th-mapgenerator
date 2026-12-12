@@ -1,0 +1,26 @@
+# GitHub's generated release notes ("What's Changed"): the merged pull requests since the previous tag, grouped by label.
+# Used by .github/workflows/release.yml (releases/generate-notes). Labels flow from the issue to the pull request.
+changelog:
+  exclude:
+    labels:
+      - skip-changelog
+    authors:
+      - dependabot
+      - github-actions
+  categories:
+    - title: "New features"
+      labels: [enhancement]
+    - title: "Fixes"
+      labels: [bug]
+    - title: "Fairness"
+      labels: [fairness]
+    - title: "Harbours and seafaring"
+      labels: [harbours]
+    - title: "Web UI"
+      labels: [ui]
+    - title: "Release and packaging"
+      labels: [release]
+    - title: "Documentation"
+      labels: [docs]
+    - title: "Other changes"
+      labels: ["*"]
