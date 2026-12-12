@@ -112,15 +112,15 @@ Behaves differently while private: Actions run (private-repo minutes), releases/
 | 3 | LICENSE (Apache-2.0, GitHub's text), NOTICE (name only), README with disclaimer and credits | ✅ |
 | 4 | CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, issue templates, CHANGELOG 0.1.0 | ✅ |
 | 5 | UI About box + `--version` | ✅ |
-| 6 | CI and release workflows written, YAML parsed; **not run** (they run on GitHub) | ✅ written / ⏳ first run |
+| 6 | CI and release workflows | ✅ both ran on GitHub (CI green; release rc.1 and rc.2 published; the notes-from-PRs and PE-check steps run for the first time with v0.1.0) |
 | 7 | Release build verified locally (darwin runs, golden parity arm64 + amd64, file types of windows/linux) | ✅ |
-| 8 | Windows/Linux binaries runtime-tested | ⏳ owner (section 4) |
+| 8 | Windows/Linux binaries runtime-tested | ✅ Windows: the owner ran it on their Windows PC (starts, UI, export, icon) and reports the test as done 2026-12-12; ⏳ Linux and Windows on ARM untested |
 | 9 | Private history backed up as a git bundle outside both repositories | ✅ `~/Documents/s2-experiments/backup/` |
-| 10 | GitHub settings: *Settings → Emails*: **Keep my email addresses private** and **Block command line pushes that expose my email** | ⏳ owner |
-| 11 | Force-push of the clean history (replaces GitHub's initial commit) | ⏳ owner |
+| 10 | GitHub settings: *Settings → Emails*: **Keep my email addresses private** and **Block command line pushes that expose my email** | ✅ owner, 2026-12-11 |
+| 11 | Force-push of the clean history (replaces GitHub's initial commit) | ✅ 2026-12-11 (single commit, name-only identity); since then pull requests with squash merges |
 | 12 | Check the first CI run is green (Actions tab); fix and push if not | ✅ 2026-12-11: first runs failed (actions/checkout@v4 cannot fetch from the SHA-256 repository → v6; the exporter had rewritten the scanner's own regex → fixed), then green; pre-release `v0.1.0-rc.1` published by the release workflow (6 archives + `SHA256SUMS`, darwin-arm64 archive downloaded, checksum and 12/12 golden CLI hashes verified) |
-| 13 | Tag `v0.1.0`, watch the release workflow, test a downloaded archive | ⏳ owner |
-| 14 | Optional: repository description/topics, enable Discussions, branch protection, Dependabot for actions | ⏳ owner |
+| 13 | Tag `v0.1.0` (while still private), watch the release workflow, test a downloaded archive; then make the repository public | ⏳ issue #21 |
+| 14 | Repository description/topics, issues on, squash merge only, branches auto-deleted | ✅ (no branch protection, no Discussions, no Dependabot yet) |
 
 ### Exact commands
 ```
