@@ -5,7 +5,7 @@
 
 Checks (docs/publication-audit.md): personal paths and the employer-domain user name, e-mail addresses (only GitHub's noreply addresses are allowed),
 game and map files by extension (.s2m .bmp .swd .wld .lua .dds .dll .exe ...; screenshots only under docs/images/), files above 1 MB, token/key patterns,
-and with --git: the author/committer identity of every local commit (branches and tags; the remote-tracking copy of GitHub's initial commit disappears with the force push) and the names/sizes of every object in that history. Exit status 1 on any finding.
+and with --git: the author/committer identity of every local commit (branches and tags; the remote-tracking copy of GitHub's initial commit disappears with the force push) and the names/sizes of every object in that history. Exit status 1 on any finding. `--selftest` checks the identity rule.
 Standard library only.
 """
 import os
@@ -73,6 +73,25 @@ def scan_tree(root):
     return bad
 
 
+def identity_ok(author, committer, identity):
+    """The name-only identity, or what GitHub itself writes when the owner squash-merges a pull request: the owner's noreply address as author
+    and `GitHub <noreply@github.com>` as committer. Nothing else (no personal or work e-mail) is accepted."""
+    name = identity.split(" <")[0]
+    author_ok = author == identity or re.fullmatch(re.escape(name) + r" <\d+\+kasperbrandenburg@users\.noreply\.github\.com>", author) is not None
+    committer_ok = committer == identity or committer == "GitHub <noreply@github.com>"
+    return author_ok and committer_ok
+
+
+def selftest():
+    me = "Kasper Brandenburg <>"
+    good = [(me, me), ("Kasper Brandenburg <7682836+kasperbrandenburg@users.noreply.github.com>", "GitHub <noreply@github.com>")]
+    bad = [("Kasper Brandenburg <x@example.com>", me), (me, "Someone <a@b.c>"), ("Kasper Brandenburg <7682836+other@users.noreply.github.com>", "GitHub <noreply@github.com>"),
+           ("Other <>", me), ("Kasper Brandenburg <1+kasperbrandenburg@users.noreply.github.com>", "Kasper Brandenburg <x@y.z>")]
+    assert all(identity_ok(a, c, me) for a, c in good), "a valid identity was rejected"
+    assert not any(identity_ok(a, c, me) for a, c in bad), "an invalid identity was accepted"
+    print("selftest OK")
+
+
 def scan_git(root, identity):
     bad = []
     out = subprocess.run(["git", "-C", root, "log", "--branches", "--tags", "--format=%H|%an <%ae>|%cn <%ce>"], capture_output=True, text=True)
@@ -82,7 +101,7 @@ def scan_git(root, identity):
     for line in out.stdout.splitlines():
         h, a, c = line.split("|", 2)
         n += 1
-        if a != identity or c != identity:
+        if not identity_ok(a, c, identity):
             bad.append(f"commit {h[:10]}: author [{a}] committer [{c}], expected [{identity}]")
     objs = subprocess.run(["git", "-C", root, "rev-list", "--objects", "--branches", "--tags"], capture_output=True, text=True).stdout.splitlines()
     names = {}
@@ -105,8 +124,11 @@ def scan_git(root, identity):
 
 
 def main(a):
-    if not a or a[0].startswith("-"):
+    if not a or (a[0].startswith("-") and a[0] != "--selftest"):
         sys.exit(__doc__)
+    if a[0] == "--selftest":
+        selftest()
+        return
     root = a[0]
     identity = "Kasper Brandenburg <>"
     if "--identity" in a:
