@@ -70,14 +70,30 @@ Copy the zip to the Windows PC (USB stick, network share, or the LAN demo page) 
 6. Optional: antivirus complaints, Windows on ARM (`windows-arm64`), a Linux box (`linux-amd64`: `tar xzf`, run, same checks).
 Report: OS version, what worked, what did not (text of any error).
 
-## 4b. Issue workflow
-Every change starts as a GitHub issue (see CONTRIBUTING.md and AGENTS.md). Development stays in the private repository and commits say `refs #N`; `tools/release/export_public.sh` puts the private commit subjects since the last export into the squashed public commit message, so the references survive (do not use closing keywords such as `fixes`: the issue is closed by hand with the verification notes). Each release notes the issues it contains in `CHANGELOG.md`.
+## 4b. Issue → pull request → merge → release
+**Cut-over:** the history up to public commit `1bbfc31` was committed straight to `main` (a few squashed commits, no PRs; no fake PRs were made for it). From after `1bbfc31` everything is PR-based (issue #14).
+
+**Per improvement**
+1. Open an issue (title, problem in the reporter's words, acceptance criteria, labels, milestone of the release it should ship in).
+2. Private repository: `git switch -c issue-N-<slug> main`, work, commit with `refs #N`.
+3. `tools/release/publish_pr.sh N [--title T] [--body-file F]` (needs `gh` logged in as `kasperbrandenburg`): sanitises and scans the tree of the branch, creates **one commit** `issue-N-<slug>` on top of the current public `main` (name-only identity, empty e-mail), pushes the branch and opens the PR with the issue's labels and milestone and `Closes #N` (`--dry-run` stops before pushing). The commit message lists the private commit subjects, so `refs #N` survives. Re-running it after more commits or a rebase force-updates the branch and PR (only that branch).
+4. CI runs on the PR (Linux; Windows only on `main` pushes). It must be green. Fill in "How it was verified" honestly.
+5. **The owner merges** (squash only; the head branch is deleted automatically; the issue closes via `Closes #N`). Then comment on the issue what was verified (unit tests / editor / in-game) and what was not; keep it open if the acceptance criteria are not all met (use `refs`, not `Closes`, in that case).
+6. `tools/release/publish_pr.sh --sync`: the private `main` fast-forwards to the commit recorded in `tools/release/PRIVATE_COMMIT` of the public `main`; rebase other open issue branches onto it and re-run `publish_pr.sh` for them.
+
+**Sync rule (two repositories).** The public `main` is the source of truth for what is published. Each public commit carries `tools/release/PRIVATE_COMMIT`, the private commit its tree was exported from (the baseline; the cut-over baseline is `20d9949d62b1`). A PR commit is the sanitised tree of the private branch on top of public `main`, so its diff is exactly the change since the baseline. The script refuses a branch that does not contain the baseline (another PR was merged first): run `--sync`, rebase, publish again. Several issues in flight therefore work as long as each branch is rebased after another one is merged. Never change the public repository directly (not on GitHub, not in the clone): the next export would overwrite it. Contributors from outside open ordinary PRs; the maintainer brings them into the private repository first.
+
+**Releases bundle PRs.** Every issue and PR has a milestone = the release it ships in (`v0.1.0`, `v0.2.0`, ...). `.github/release.yml` groups merged PRs by label (enhancement, bug, fairness, harbours, ui, release, docs, other; `skip-changelog` excludes). The release workflow writes the notes as GitHub's generated list of merged PRs since the previous tag (release candidates: since the previous tag; a final release: since the last final release) plus the `CHANGELOG.md` section. Preview before tagging: `gh api -X POST repos/kasperbrandenburg/settlers2-10th-mapgenerator/releases/generate-notes -f tag_name=vX.Y.Z-rc.N -f target_commitish=main --jq .body`.
+
+**Release checklist (every release):** all milestone PRs merged, milestone issues closed or moved to the next milestone with a comment · CHANGELOG section written (PR/issue numbers) · CI green on `main` · local macOS verification (§2) · notes preview looks right · tag (`git tag -a vX.Y.Z -m "s2mapgen X.Y.Z"` and push; a tag with `-` is a pre-release) · release workflow green, assets and `SHA256SUMS` checked · milestone closed.
+
+**Repository settings** (via `gh repo edit`): squash merge only, head branches deleted on merge, no branch protection and no required reviews (solo maintainer; CI is checked by hand before merging).
 
 ## 5. Staged publication: private repository, release candidate, then public v0.1.0
 The repository was pushed **private** (decision 2026-12-11: "make it public once we have something good"). Order:
 1. **Now (private):** CI green; tag a release candidate `v0.1.0-rc.1` (`git tag -a v0.1.0-rc.1 -m "s2mapgen 0.1.0-rc.1" && git push origin v0.1.0-rc.1`). A tag containing `-` makes a *pre-release*; its notes use the 0.1.0 changelog section.
    Download for the Windows test with the owner's login: `gh release download v0.1.0-rc.1 -R kasperbrandenburg/settlers2-10th-mapgenerator` (or the web UI while logged in). Release assets of a private repository are visible only to the owner and collaborators; the README's Releases/issue-template links 404 for everyone else.
-2. **Test round:** Windows exe on the PC, in-game tests of the newer maps (README "Not yet confirmed" list); fix findings with new commits (`export_public.sh`, normal push; the first publication's history rewrite is done, no more force pushes) and a further `-rc.N` tag if needed.
+2. **Test round:** Windows exe on the PC, in-game tests of the newer maps (README "Not yet confirmed" list); fix findings with pull requests (section 4b; the first publication's history rewrite is done, no more force pushes) and a further `-rc.N` tag if needed.
 3. **Going public (owner's go-ahead):** update README status/CHANGELOG with the new test results (drop what is now confirmed; keep or shorten "Help us test"), remove "rc" wording, add own screenshots if wanted; then in GitHub:
    `gh repo edit kasperbrandenburg/settlers2-10th-mapgenerator --visibility public --accept-visibility-change-consequences --description "…" --add-topic settlers2 --add-topic settlers-2 --add-topic map-generator --add-topic go --add-topic procedural-generation --add-topic fan-project --enable-issues`
    (use `env -u GH_TOKEN -u GITHUB_TOKEN gh` inside the Copilot app), re-run `tools/release/scan_public.py <public clone> --git`, tag `v0.1.0` (release workflow), verify assets and checksums, and (optionally) delete the rc pre-release.
@@ -118,9 +134,5 @@ git push origin v0.1.0
 If GitHub rejects the empty e-mail (`<>`), tell the maintainer: the fallback is the noreply form `<id>+kasperbrandenburg@users.noreply.github.com` (needs your numeric GitHub user id) and the export is repeated.
 
 ### Later updates (development stays in the private repository)
-```
-cd ~/git/personal/settler2-10y-mapgenerator        # commit your work first (only committed files are exported)
-tools/release/export_public.sh                      # sanitise + scan + one new commit in ~/git/personal/settlers2-10th-mapgenerator (never pushes)
-cd ~/git/personal/settlers2-10th-mapgenerator && git push origin main
-```
+Use the pull-request flow of section 4b (`tools/release/publish_pr.sh N`). `tools/release/export_public.sh` (a direct commit onto public `main`, and writes `PRIVATE_COMMIT` too) is only for emergencies.
 `tools/release/export_public.sh --first` is only for the very first publication (it replaces the public history).

@@ -65,22 +65,32 @@ jobs:
           for a in *.zip; do unzip -l "$a" | grep -q 's2mapgen.exe'; done
           sha256sum -c SHA256SUMS
 
-      - name: Release notes from CHANGELOG.md
+      - name: Release notes (merged pull requests + CHANGELOG.md)
         env:
           GIT_TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           ver="${GIT_TAG#v}"
           base="${ver%%-*}"   # v0.1.0-rc.1 uses the 0.1.0 section of the changelog
-          awk -v v="$base" 'BEGIN{p="^## \\[" v "\\]"} $0 ~ p {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md | grep -v -E '^\[[^]]+\]: http' > notes.md
-          [ -s notes.md ] || echo "Release $ver" > notes.md
+          # previous tag: for a release candidate the tag before it, for a final release the last final release
+          older="$(git tag --sort=-creatordate | awk -v t="$GIT_TAG" 'f{print} $0==t{f=1}')"
+          case "$ver" in *-*) prev="$(printf '%s\n' "$older" | head -1)" ;; *) prev="$(printf '%s\n' "$older" | grep -v -- '-' | head -1 || true)" ;; esac
+          set -- -X POST "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f "tag_name=$GIT_TAG"
+          [ -z "$prev" ] || set -- "$@" -f "previous_tag_name=$prev"
+          gh api "$@" --jq .body > generated.md || echo "(the list of merged pull requests could not be generated)" > generated.md
+          awk -v v="$base" 'BEGIN{p="^## \\[" v "\\]"} $0 ~ p {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md | grep -v -E '^\[[^]]+\]: http' > changelog.md || true
           {
-            case "$ver" in *-*) echo; echo "> **Pre-release ($ver):** for testing; the final $base may differ. The Windows and Linux binaries have not been runtime-tested by the author yet." ;; esac
+            case "$ver" in *-*) echo "> **Pre-release ($ver):** for testing; the final $base may differ. The Windows and Linux binaries have not been runtime-tested by the author yet."; echo ;; esac
+            cat generated.md
+            echo
+            echo "## Release notes ($base)"
+            if [ -s changelog.md ]; then cat changelog.md; else echo "See CHANGELOG.md."; fi
             echo
             echo "### Downloads"
             echo "Pick the archive for your system (\`windows\` .zip; \`linux\`/\`darwin\` .tar.gz; Macs: \`darwin-arm64\` for Apple silicon, \`darwin-amd64\` for Intel) and check it against \`SHA256SUMS\`."
             echo
-            echo "**The binaries are not code-signed.** macOS: right-click → Open, or \`xattr -d com.apple.quarantine s2mapgen\`. Windows: SmartScreen → More info → Run anyway."
-          } >> notes.md
+            echo "**The binaries are not code-signed.** macOS: right-click → Open, or \`xattr -d com.apple.quarantine s2mapgen\`. Windows: unblock the zip (Properties → Unblock) before unpacking, or SmartScreen → More info → Run anyway."
+          } > notes.md
           cat notes.md
 
       - name: Publish the release

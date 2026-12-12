@@ -29,7 +29,7 @@ IMAGE_DIR = "docs/images/"
 MAX_BYTES = 1_000_000
 SKIP_DIRS = {".git"}
 # files that legitimately contain the patterns above (this scanner and the export script define them)
-SELF = {"tools/release/scan_public.py", "tools/release/export_public.sh"}
+SELF = {"tools/release/scan_public.py", "tools/release/export_public.sh", "tools/release/sanitise_tree.sh", "tools/release/publish_pr.sh"}
 
 
 def is_text(b):
