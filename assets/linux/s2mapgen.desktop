@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Settlers II Map Generator
+Comment=Fair, seeded map generator for The Settlers II 10th Anniversary
+Exec=s2mapgen
+Icon=s2mapgen
+Terminal=true
+Categories=Game;Utility;

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- Original artwork: one map tile (sea, shore, meadow, mountain, trees) as a hexagon. Only polygons and rectangles, so that
+       tools/icons/make_icons.py can rasterise it with the Python standard library alone. Detailed version for 48 px and larger. -->
+  <defs>
+    <clipPath id="inner"><polygon points="128,22 219.8,75 219.8,181 128,234 36.2,181 36.2,75"/></clipPath>
+  </defs>
+  <polygon points="128,8 231.9,68 231.9,188 128,248 24.1,188 24.1,68" fill="#e6dcc0"/>
+  <g clip-path="url(#inner)">
+    <rect x="0" y="0" width="256" height="256" fill="#2f6f9f"/>
+    <rect x="0" y="206" width="256" height="50" fill="#27648f"/>
+    <polygon points="20,168 60,150 110,156 160,148 240,160 240,256 20,256" fill="#d9c27a"/>
+    <polygon points="20,182 60,164 110,170 160,162 240,174 240,256 20,256" fill="#6aa84f"/>
+    <polygon points="62,176 120,76 178,176" fill="#8a8d91"/>
+    <polygon points="120,76 178,176 134,176" fill="#74777c"/>
+    <polygon points="120,76 104,106 114,100 121,110 129,100 138,106" fill="#ffffff"/>
+    <polygon points="150,176 184,124 218,176" fill="#7c7f84"/>
+    <polygon points="186,204 197,160 208,204" fill="#2e6b2e"/>
+    <polygon points="166,208 176,178 186,208" fill="#3b7d38"/>
+    <rect x="195" y="204" width="5" height="10" fill="#6b4a2b"/>
+  </g>
+</svg>

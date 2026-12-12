@@ -32,6 +32,12 @@ Results: every target builds; `file` reports Mach-O arm64 / x86_64 / universal, 
 on darwin/arm64 and on darwin/amd64 (Rosetta)**, the same hashes as the Python oracle; the arm64 binary starts the server and `/api/info` answers (version, commit, algo, credit).
 **Not runtime-tested here: the Windows and Linux executables** (cross-compiled, same code, static). Test request below.
 
+### Icons and version information (issue #12)
+* The artwork is original (a map tile in a hexagon: sea, meadow, mountain, trees); sources `assets/icons/icon.svg` (48 px and up) and `icon-small.svg` (16-32 px). `python3 tools/icons/make_icons.py` renders them with the Python standard library only (a small polygon rasteriser) into `assets/icons/` (PNG 16-512, `s2mapgen.ico`, `s2mapgen.icns`) and the web UI (`favicon.svg`, `favicon-32.png`, `logo-64.png`); `--check` (CI, Python job) fails when the committed files differ from the sources. The generated files are committed so that a plain `go build` and `go test` never need Python.
+* Windows: `build.sh` generates the icon and version resource (`@VERSION@` from the tag, company/author name only, no e-mail) into `app/cmd/s2mapgen/resource_windows_<arch>.syso` with `go run github.com/josephspurrier/goversioninfo/cmd/goversioninfo@v1.4.1` (build time only; go.mod untouched; needs network the first time; `WINRES=0` skips it), builds with `CGO_ENABLED=0`, removes the `.syso` again (git-ignored) and runs `tools/release/check_pe_resources.py` on the exe (icon sizes 16-256, company, product, copyright, version). The release workflow checks both Windows executables again. A contributor's plain `go build` simply has no icon.
+* macOS: `.icns`; `MAC_APP=1 sh app/build.sh` also packs an experimental `s2mapgen.app` per architecture (unsigned, see #6). Linux: the archives contain `s2mapgen.desktop` and `s2mapgen.png`.
+* The scanner allows images only in `docs/images/` (our screenshots), `assets/icons/` and the web folder (icons, 200 KB limit each).
+
 ### CI budget (private repository, free tier)
 GitHub-hosted minutes of a **private** repository count against the free quota (2000 min/month on the Free plan) with multipliers **Linux 1x, Windows 2x, macOS 10x**; public repositories are free.
 `ci.yml` therefore uses Linux for everything, Windows only for pushes to `main` and manual runs (not pull requests), no macOS runner, path filters (docs-only changes run nothing),

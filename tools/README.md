@@ -20,6 +20,8 @@ All tools are read-only on their inputs and write only where told. Python 3. **T
 | `s2m_probe.py` | Builds probe maps (flat island with isolated features): `build` = probe1, `--probe2` = probe2 with player pins | template → probe `.s2m` | ✅ used in E-M1-4/5 |
 | `s2m_patch.py` | Template-and-patch copies (rename, new id, elevation bump, pattern rect, move start) — made `rb00`–`rb09` | `.s2m` → patched `.s2m` | ✅ |
 | `s2m_diff.py` | Section diff + per-bit grid-state mismatch counts between two maps (ours vs editor re-save) | two `.s2m` → report | ✅ |
+| `icons/make_icons.py` | Generates the app icons (PNG, `.ico`, `.icns`, web favicon/logo) from `assets/icons/*.svg` with the standard library; `--check` verifies the committed files | SVG → icons | ✅ |
+| `release/check_pe_resources.py` | Checks that a Windows exe carries the icon and the version information | exe → OK/FAILED | ✅ |
 | `run_checks.py` | Regression checks of all verified rules against local maps | maps dir → PASS/FAIL | ✅ |
 | `swd_inspect.py` | Read-only inspector of `.SWD/.WLD` (1996 format) | `.swd` → summary | ✅ (Route A dead; reference only) |
 | `swd_variant.py` | Minimal SWD variants for the import-crash bisection | `.swd` → `.swd` | ✅ (historic) |

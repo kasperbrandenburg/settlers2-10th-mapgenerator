@@ -5,6 +5,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 ### Added
+- App icon (#12): an original map-tile hexagon, generated from SVG sources by `tools/icons/make_icons.py` (Python standard library only): embedded in the Windows executable together with version information (product, description, author name, copyright, version), `.icns` for macOS (plus an experimental `.app` bundle with `MAC_APP=1 sh app/build.sh`), PNG set and `.desktop` file in the Linux archives, favicon and header logo in the web UI.
 - Windows archive: `README_FIRST.txt` with the unblock steps for the SmartScreen / Mark-of-the-Web warning, where maps go, and the Controlled-folder-access hint (#13); [docs/windows-smartscreen.md](docs/windows-smartscreen.md) explains the warning and records the signing/distribution recommendation (implementation: #16).
 
 ## [0.1.0] - first public release
