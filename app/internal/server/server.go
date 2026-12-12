@@ -87,11 +87,15 @@ func (s *Server) Handler() http.Handler {
 	sub, _ := fs.Sub(webFS, "web")
 	files := http.FileServer(http.FS(sub))
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/" && r.URL.Path != "/index.html" {
+		switch r.URL.Path {
+		case "/", "/index.html":
+			w.Header().Set("Cache-Control", "no-store")
+		case "/favicon.svg", "/favicon-32.png", "/logo-64.png": // the app's icon (assets/icons, tools/icons/make_icons.py)
+			w.Header().Set("Cache-Control", "public, max-age=3600")
+		default:
 			s.errorPage(w, 404, "That page does not exist.", "Go back to the generator")
 			return
 		}
-		w.Header().Set("Cache-Control", "no-store")
 		files.ServeHTTP(w, r)
 	})
 	mux.HandleFunc("/api/ping", s.ping)

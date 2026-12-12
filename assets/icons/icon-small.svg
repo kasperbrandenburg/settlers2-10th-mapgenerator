@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- Original artwork, simplified for 16-32 px (favicon, small icons): thick border, one big mountain, one tree. -->
+  <defs>
+    <clipPath id="inner"><polygon points="128,24 218.1,76 218.1,180 128,232 37.9,180 37.9,76"/></clipPath>
+  </defs>
+  <polygon points="128,6 233.4,67 233.4,189 128,250 22.6,189 22.6,67" fill="#e6dcc0"/>
+  <g clip-path="url(#inner)">
+    <rect x="0" y="0" width="256" height="256" fill="#2f6f9f"/>
+    <polygon points="20,178 100,162 160,166 240,152 240,256 20,256" fill="#6aa84f"/>
+    <polygon points="46,184 128,54 210,184" fill="#8a8d91"/>
+    <polygon points="128,54 210,184 134,184" fill="#6f7277"/>
+    <polygon points="128,54 102,98 118,88 128,102 140,88 156,98" fill="#ffffff"/>
+    <polygon points="52,230 72,184 92,230" fill="#2e6b2e"/>
+  </g>
+</svg>

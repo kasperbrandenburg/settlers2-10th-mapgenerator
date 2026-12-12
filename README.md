@@ -1,3 +1,5 @@
+<p align="right"><img src="assets/icons/icon-128.png" width="96" alt="s2mapgen icon: a map tile with a mountain, meadow and sea"></p>
+
 # Settlers II 10th Anniversary — Map Generator
 
 A seeded, **fair** map generator for **The Settlers II (10th Anniversary)**. It writes the game's own `.s2m` map files (plus the thumbnail the skirmish menu shows)

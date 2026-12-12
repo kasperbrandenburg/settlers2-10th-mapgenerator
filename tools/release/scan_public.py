@@ -24,9 +24,12 @@ EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 EMAIL_OK = ("noreply@github.com", "users.noreply.github.com", "noreply.github.com")
 EXT_FORBIDDEN = {".s2m", ".bmp", ".swd", ".wld", ".lua", ".dds", ".dll", ".exe", ".so", ".dylib", ".zip", ".7z", ".rar", ".pdf", ".doc", ".docx", ".rtf", ".log",
                  ".sav", ".gr2", ".bin", ".ds_store"}
-EXT_IMAGES = {".png", ".jpg", ".jpeg", ".gif", ".webp"}
-IMAGE_DIR = "docs/images/"
+EXT_IMAGES = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".icns"}
+IMAGE_DIR = "docs/images/"                      # our own screenshots
+ICON_DIRS = ("assets/icons/", "app/internal/server/web/")   # generated icons of the app (tools/icons/make_icons.py), original artwork
+IMAGE_DIRS = (IMAGE_DIR,) + ICON_DIRS
 MAX_BYTES = 1_000_000
+MAX_ICON_BYTES = 200_000
 SKIP_DIRS = {".git"}
 # files that legitimately contain the patterns above (this scanner and the export script define them)
 SELF = {"tools/release/scan_public.py", "tools/release/export_public.sh", "tools/release/sanitise_tree.sh", "tools/release/publish_pr.sh"}
@@ -48,8 +51,10 @@ def scan_tree(root):
             if f.lower() == ".ds_store" or ext in EXT_FORBIDDEN:
                 bad.append(f"{rel}: forbidden file type ({ext or f})")
                 continue
-            if ext in EXT_IMAGES and not rel.startswith(IMAGE_DIR):
-                bad.append(f"{rel}: image outside {IMAGE_DIR} (screenshots must be our own and live there)")
+            if ext in EXT_IMAGES and not rel.startswith(IMAGE_DIRS):
+                bad.append(f"{rel}: image outside {', '.join(IMAGE_DIRS)} (screenshots and icons must be our own and live there)")
+            if ext in EXT_IMAGES and rel.startswith(ICON_DIRS) and size > MAX_ICON_BYTES:
+                bad.append(f"{rel}: icon of {size} bytes (limit {MAX_ICON_BYTES})")
             if size > MAX_BYTES:
                 bad.append(f"{rel}: {size} bytes (limit {MAX_BYTES})")
             if rel in SELF:
@@ -117,7 +122,7 @@ def scan_git(root, identity):
             continue
         name = names.get(h, "")
         ext = os.path.splitext(name)[1].lower()
-        if ext in EXT_FORBIDDEN or (ext in EXT_IMAGES and not name.startswith(IMAGE_DIR)) or int(sz) > MAX_BYTES:
+        if ext in EXT_FORBIDDEN or (ext in EXT_IMAGES and not name.startswith(IMAGE_DIRS)) or int(sz) > MAX_BYTES or (ext in EXT_IMAGES and name.startswith(ICON_DIRS) and int(sz) > MAX_ICON_BYTES):
             bad.append(f"history object {h[:10]} {name} ({sz} bytes)")
     print(f"scanned {n} commit(s) and {len(names)} object(s) of the git history")
     return bad
