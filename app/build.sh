@@ -36,6 +36,7 @@ pack() { # pack <os> <arch-label> <binary path> <ext>
   cp "$bin" "$dir/s2mapgen$ext"
   cp "$ROOT/LICENSE" "$ROOT/NOTICE" "$ROOT/README.md" "$dir/"
   if [ -f "$ROOT/CHANGELOG.md" ]; then cp "$ROOT/CHANGELOG.md" "$dir/"; fi
+  if [ "$os" = windows ]; then cp README_FIRST_windows.txt "$dir/README_FIRST.txt"; fi
   if [ "$os" = windows ]; then
     (cd dist/stage && zip -q -r "../release/$name.zip" "$name")
   else

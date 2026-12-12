@@ -52,6 +52,7 @@ dist/bin/s2mapgen-darwin-arm64 --version; dist/bin/s2mapgen-darwin-arm64 --no-br
 
 ## 3. Unsigned binaries (documented, signing later)
 * **macOS Gatekeeper:** downloaded binaries are quarantined. Right-click → Open, or `xattr -d com.apple.quarantine ./s2mapgen`. Roadmap: Apple Developer ID signing + `notarytool` notarisation in the release workflow.
+* **Windows SmartScreen (issue #13, signing options and package managers are tracked there):** the Windows archive carries `README_FIRST.txt` with the unblock steps (zip → Properties → Unblock before unpacking, or `Unblock-File`).
 * **Windows SmartScreen:** "Windows protected your PC" → *More info* → *Run anyway*. Roadmap: Authenticode signing (a certificate, or SignPath/Azure Trusted Signing for open source).
 * **Linux:** `chmod +x s2mapgen` if the archive tool dropped the executable bit.
 * Users can always verify `SHA256SUMS` or build from source.

@@ -4,6 +4,8 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 (0.x: the settings and the generation algorithm may still change between minor versions; the algorithm version `algo vN` is shown in the UI and written to `_fairness.json`).
 
 ## [Unreleased]
+### Added
+- Windows archive: `README_FIRST.txt` with the unblock steps for the SmartScreen / Mark-of-the-Web warning, where maps go, and the Controlled-folder-access hint (#13).
 
 ## [0.1.0] - first public release
 ### Changes since 0.1.0-rc.1
