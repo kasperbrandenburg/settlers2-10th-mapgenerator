@@ -9,6 +9,7 @@
 | a **contributor** | [`../CONTRIBUTING.md`](../CONTRIBUTING.md), then [`rules/`](rules/README.md) (verified facts), [`decisions/`](decisions/README.md) (why), [`release.md`](release.md) |
 | a **researcher** of the file format | [`rules/`](rules/README.md) first (`s2m-container`, `payload-layout`, `grid-state-flags`, `harbours`, …), then [`experiments/log.md`](experiments/log.md); the numbered notes `00`–`17` are the original research narrative (the author's working notes, kept for the record; they mention the author's test setup, a Mac with Wine) |
 | checking the **publication** | [`publication-audit.md`](publication-audit.md) |
+| a **Windows user** seeing the SmartScreen warning | [`windows-smartscreen.md`](windows-smartscreen.md) |
 
 Everything in `docs/` marks its confidence: ✅ verified by us against real files, the game's editor or the game; 📖 from a named source; ❓ hypothesis. Research notes talk about "the user" — the project owner who ran the game and editor tests.
 
