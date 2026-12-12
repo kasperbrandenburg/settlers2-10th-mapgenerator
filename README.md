@@ -2,6 +2,8 @@
 
 # Settlers II 10th Anniversary — Map Generator
 
+[![CI](https://github.com/kasperbrandenburg/settlers2-10th-mapgenerator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kasperbrandenburg/settlers2-10th-mapgenerator/actions/workflows/ci.yml) [![Latest release](https://img.shields.io/github/v/release/kasperbrandenburg/settlers2-10th-mapgenerator)](https://github.com/kasperbrandenburg/settlers2-10th-mapgenerator/releases/latest) [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+
 A seeded, **fair** map generator for **The Settlers II (10th Anniversary)**. It writes the game's own `.s2m` map files (plus the thumbnail the skirmish menu shows)
 and runs as **one small executable** for Windows, macOS and Linux — no installer, no runtime, no game files inside.
 
@@ -71,7 +73,7 @@ sizes other than 125; maps made by the Seafaring layout itself and the harbour p
 versions v8–v10; the newest thumbnail style in the skirmish menu; terrain families other than summer.
 
 **Other limits**
-* The Windows and Linux executables are cross-compiled from the same code; they have not been run by the author yet (see [docs/release.md](docs/release.md)); the macOS builds are cross-compiled too and were run by the author on a Mac.
+* All executables are cross-compiled from the same code. The project owner ran the Windows build on their Windows PC (starts, UI, export, icon) and reports the Windows runtime test as done; the author ran the macOS builds on a Mac. The Linux binaries and Windows on ARM have not been run by anyone yet. CI runs the Go tests on Linux and Windows and the arm64 golden test under emulation (see [docs/release.md](docs/release.md)).
 * Seafaring is available for 2 and 4 players; 3/5/6 players are on the roadmap.
 * Maps made by an older version number are not reproducible by a newer one (the algorithm is versioned: the UI shows `algo vN`).
 * **LAN mode** (`--lan`) has no authentication — use it on trusted home networks only ([SECURITY.md](SECURITY.md)).
