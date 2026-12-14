@@ -45,6 +45,17 @@ jobs:
       - name: Vet and test (includes byte-for-byte parity with the Python oracle, tests/golden/golden.json)
         working-directory: app
         run: go vet ./... && go test $SHORT ./...
+      - name: Smoke test - the built server serves its page and icon files (issue #23)
+        working-directory: app
+        run: |
+          go build -o /tmp/s2mapgen ./cmd/s2mapgen
+          /tmp/s2mapgen --no-browser --port 18998 --idle 60 &
+          pid=$!
+          for i in 1 2 3 4 5 6 7 8 9 10; do curl -fs http://127.0.0.1:18998/api/info >/dev/null && break; sleep 1; done
+          curl -fs http://127.0.0.1:18998/ | grep -q 'class="logo" src="data:image/png;base64,iVBOR'
+          for f in logo-64.png favicon-32.png favicon.svg; do curl -fsS -o "/tmp/$f" -w "%{http_code} %{content_type} %{size_download} /$f\n" "http://127.0.0.1:18998/$f"; done
+          file /tmp/logo-64.png | grep -q "PNG image data, 64 x 64"
+          kill $pid
       - name: Cross-build every release target (CGO off)
         working-directory: app
         run: |

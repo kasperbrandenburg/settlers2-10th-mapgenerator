@@ -1,7 +1,6 @@
 package server
 
 import (
-	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -135,25 +134,5 @@ func TestExportRemembersFolderAndExplainsFailure(t *testing.T) {
 		if rec.Code != 500 || !strings.Contains(rec.Body.String(), ro) || !strings.Contains(rec.Body.String(), "Download map") {
 			t.Errorf("read-only export: %d %s", rec.Code, rec.Body)
 		}
-	}
-}
-
-func TestIconFilesAreServed(t *testing.T) {
-	h := New().Handler()
-	for path, typ := range map[string]string{"/favicon.svg": "image/svg+xml", "/favicon-32.png": "image/png", "/logo-64.png": "image/png"} {
-		rec := httptest.NewRecorder()
-		req := httptest.NewRequest("GET", path, nil)
-		req.RemoteAddr, req.Host = "127.0.0.1:50000", "127.0.0.1:18765"
-		h.ServeHTTP(rec, req)
-		if rec.Code != 200 || !strings.HasPrefix(rec.Header().Get("Content-Type"), typ) || rec.Body.Len() == 0 {
-			t.Errorf("%s: %d %s", path, rec.Code, rec.Header().Get("Content-Type"))
-		}
-	}
-	rec := httptest.NewRecorder()
-	req := httptest.NewRequest("GET", "/other.png", nil)
-	req.RemoteAddr, req.Host = "127.0.0.1:50000", "127.0.0.1:18765"
-	h.ServeHTTP(rec, req)
-	if rec.Code != 404 {
-		t.Errorf("unknown file: %d", rec.Code)
 	}
 }

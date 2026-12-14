@@ -4,6 +4,8 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 (0.x: the settings and the generation algorithm may still change between minor versions; the algorithm version `algo vN` is shown in the UI and written to `_fairness.json`).
 
 ## [Unreleased]
+### Fixed
+- Web UI header logo and favicon (#23): the logo and favicons are inlined into the page as data: URIs (no second request that can fail), the icon files keep absolute URLs with explicit content types (not the Windows MIME registry), the logo hides itself with a console warning if it cannot be shown; regression test on the real handler (served bytes equal `assets/icons/*`) and a CI/release smoke test that fetches the icon files from the built server. New diagnostics for bug reports: `http://127.0.0.1:<port>/debug/assets` (self-test page), `--debug` (access log and environment), a message that names the version of an instance that is already running. (The v0.1.0 macOS binary renders the logo correctly; the broken image seen on a Windows Server with Edge is not understood yet.)
 
 ## [0.1.0] - 2026-12-12 - first public release
 ### Added
