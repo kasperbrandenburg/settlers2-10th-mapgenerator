@@ -4,10 +4,13 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 (0.x: the settings and the generation algorithm may still change between minor versions; the algorithm version `algo vN` is shown in the UI and written to `_fairness.json`).
 
 ## [Unreleased]
-### Fixed
-- Web UI header logo and favicon (#23): the logo and favicons are inlined into the page as data: URIs (no second request that can fail), the icon files keep absolute URLs with explicit content types (not the Windows MIME registry), the logo hides itself with a console warning if it cannot be shown; regression test on the real handler (served bytes equal `assets/icons/*`) and a CI/release smoke test that fetches the icon files from the built server. New diagnostics for bug reports: `http://127.0.0.1:<port>/debug/assets` (self-test page), `--debug` (access log and environment), a message that names the version of an instance that is already running. (The v0.1.0 macOS binary renders the logo correctly; the broken image seen on a Windows Server with Edge is not understood yet.)
 
-## [0.1.0] - 2026-12-12 - first public release
+## [0.1.1] - 2026-12-14 - first public release
+Version 0.1.0 (2026-12-12) was only used in the private repository and has been withdrawn; its content is part of this release.
+### Fixed since the withdrawn 0.1.0
+- Web UI header logo and favicon (#23): the logo and favicons are inlined into the page as data: URIs (no second request that can fail), the icon files keep absolute URLs with explicit content types (not the Windows MIME registry), the logo hides itself with a console warning if it cannot be shown; regression test on the real handler (served bytes equal `assets/icons/*`) and a CI/release smoke test that fetches the icon files from the built server. New diagnostics for bug reports: `http://127.0.0.1:<port>/debug/assets` (self-test page), `--debug` (access log and environment), a message that names the version of an instance that is already running. (The v0.1.0 macOS binary renders the logo correctly; the broken image seen on a Windows Server with Edge is not understood yet.)
+- A second start tells which version is already running at which address instead of silently reopening its page.
+
 ### Added
 - Single cross-platform executable (Windows, macOS, Linux; amd64 and arm64) with a local web UI (live preview, sliders, fairness report, export/download) and a headless
   `generate` command; `--version`; About box with credit and licence; optional LAN mode.
@@ -33,5 +36,8 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - Seafaring: 2 and 4 players only. Non-summer terrain families are experimental.
 - Algorithm version `v10`: maps from earlier development versions are not reproducible.
 
-[Unreleased]: https://github.com/kasperbrandenburg/settlers2-10th-mapgenerator/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/kasperbrandenburg/settlers2-10th-mapgenerator/releases/tag/v0.1.0
+## [0.1.0] - 2026-12-12 - withdrawn
+Used only in the private repository and never published; everything it contained is part of 0.1.1 above (without the fixes listed there).
+
+[Unreleased]: https://github.com/kasperbrandenburg/settlers2-10th-mapgenerator/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/kasperbrandenburg/settlers2-10th-mapgenerator/releases/tag/v0.1.1

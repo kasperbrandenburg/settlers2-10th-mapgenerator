@@ -57,7 +57,7 @@ sh build.sh                      # release archives for all platforms + SHA256SU
 The Python reference implementation (`tools/s2m_gen5.py`, standard library only) is the specification; `python3 tools/s2m_golden.py` checks it against the golden hashes.
 
 ## Status and known limits
-Version 0.1.0 is the first public release. **It has only been partly tested in the game itself** — here is exactly what is known.
+Version 0.1.1 is the first public release. **It has only been partly tested in the game itself** — here is exactly what is known.
 
 **How maps are checked.** The generator validates every map it writes (symmetry and fairness gate, building sites, resources, harbour room). On top of that the author has run representative
 maps — every layout, player counts 2–6, several sizes, the harbour and seafaring features — through the **original map editor** (Map Validation: 0 items; Statistics compared with the
