@@ -53,6 +53,9 @@ jobs:
           pid=$!
           for i in 1 2 3 4 5 6 7 8 9 10; do curl -fs http://127.0.0.1:18999/api/info && break; sleep 1; done
           curl -fs http://127.0.0.1:18999/api/info | grep -q '"version"'
+          curl -fs http://127.0.0.1:18999/ | grep -q 'class="logo" src="data:image/png;base64,iVBOR'
+          for f in logo-64.png favicon-32.png favicon.svg; do curl -fsS -o "/tmp/$f" -w "%{http_code} %{content_type} %{size_download} /$f\n" "http://127.0.0.1:18999/$f"; done
+          file /tmp/logo-64.png | grep -q "PNG image data, 64 x 64"
           kill $pid
 
       - name: Check the other archives (contents and file types)

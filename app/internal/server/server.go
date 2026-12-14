@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"regexp"
 	"runtime"
@@ -44,7 +45,10 @@ const (
 // Server holds the shutdown hooks and the heartbeat state.
 type Server struct {
 	// LAN is true when the server listens beyond loopback (opt-in, trusted home networks only): remote clients may generate and download, nothing else.
-	LAN      bool
+	LAN bool
+	// Debug prints an access log line per request (--debug); Log receives the lines (default: the console).
+	Debug    bool
+	Log      func(string)
 	lastPing atomic.Int64
 	pinged   atomic.Bool
 	quit     chan struct{}
@@ -81,23 +85,52 @@ func (s *Server) WatchIdle(idle time.Duration) {
 	}()
 }
 
+var iconTypes = map[string]string{".png": "image/png", ".svg": "image/svg+xml"}
+
+// indexPage is index.html with the logo and the favicons inlined as data: URIs (from the embedded icon files), so that showing them never depends
+// on a second HTTP request (issue #23: a Windows browser showed a broken logo). The icon files stay available at their own URLs as well.
+func indexPage() []byte {
+	b, _ := webFS.ReadFile("web/index.html")
+	uri := func(typ, file string) string {
+		d, _ := webFS.ReadFile("web/" + file)
+		return "data:" + typ + ";base64," + base64.StdEncoding.EncodeToString(d)
+	}
+	return []byte(strings.NewReplacer("%%LOGO_PNG%%", uri("image/png", "logo-64.png"), "%%FAVICON_PNG%%", uri("image/png", "favicon-32.png"),
+		"%%FAVICON_SVG%%", uri("image/svg+xml", "favicon.svg")).Replace(string(b)))
+}
+
 // Handler returns the HTTP handler.
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	sub, _ := fs.Sub(webFS, "web")
 	files := http.FileServer(http.FS(sub))
+	index := indexPage()
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/", "/index.html":
+		case "/":
+			w.Header().Set("Cache-Control", "no-store")
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			_, _ = w.Write(index)
+			return
+		case "/index.html":
 			w.Header().Set("Cache-Control", "no-store")
 		case "/favicon.svg", "/favicon-32.png", "/logo-64.png": // the app's icon (assets/icons, tools/icons/make_icons.py)
 			w.Header().Set("Cache-Control", "public, max-age=3600")
+			// explicit: the standard library would ask the operating system's MIME registry on Windows
+			w.Header().Set("Content-Type", iconTypes[path.Ext(r.URL.Path)])
 		default:
 			s.errorPage(w, 404, "That page does not exist.", "Go back to the generator")
 			return
 		}
 		files.ServeHTTP(w, r)
 	})
+	mux.HandleFunc("/debug/assets", s.localOnlyHandler(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		_, _ = w.Write([]byte(selfTestPage))
+	}))
+	mux.HandleFunc("/api/imgfail", s.localOnlyHandler(s.browserReport))
+	mux.HandleFunc("/api/diag", s.localOnlyHandler(s.diag))
 	mux.HandleFunc("/api/ping", s.ping)
 	mux.HandleFunc("/api/info", s.info)
 	mux.HandleFunc("/api/generate", s.generate)
@@ -110,7 +143,7 @@ func (s *Server) Handler() http.Handler {
 		writeJSON(w, map[string]bool{"ok": true})
 		go func() { time.Sleep(200 * time.Millisecond); s.shutdown() }()
 	}))
-	return s.guard(mux)
+	return s.accessLog(s.guard(mux))
 }
 
 func isLoopbackAddr(remote string) bool {
