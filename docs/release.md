@@ -94,17 +94,14 @@ Report: OS version, what worked, what did not (text of any error).
 
 **Repository settings** (via `gh repo edit`): squash merge only, head branches deleted on merge, no branch protection and no required reviews (solo maintainer; CI is checked by hand before merging).
 
-## 5. Staged publication: private repository, release candidate, then public v0.1.0
-The repository was pushed **private** (decision 2026-12-11: "make it public once we have something good"). Order:
-1. **Now (private):** CI green; tag a release candidate `v0.1.0-rc.1` (`git tag -a v0.1.0-rc.1 -m "s2mapgen 0.1.0-rc.1" && git push origin v0.1.0-rc.1`). A tag containing `-` makes a *pre-release*; its notes use the 0.1.0 changelog section.
-   Download for the Windows test with the owner's login: `gh release download v0.1.0-rc.1 -R kasperbrandenburg/settlers2-10th-mapgenerator` (or the web UI while logged in). Release assets of a private repository are visible only to the owner and collaborators; the README's Releases/issue-template links 404 for everyone else.
-2. **Test round:** Windows exe on the PC, in-game tests of the newer maps (README "Not yet confirmed" list); fix findings with pull requests (section 4b; the first publication's history rewrite is done, no more force pushes) and a further `-rc.N` tag if needed.
-3. **Going public (owner's go-ahead):** update README status/CHANGELOG with the new test results (drop what is now confirmed; keep or shorten "Help us test"), remove "rc" wording, add own screenshots if wanted; then in GitHub:
-   `gh repo edit kasperbrandenburg/settlers2-10th-mapgenerator --visibility public --accept-visibility-change-consequences --description "…" --add-topic settlers2 --add-topic settlers-2 --add-topic map-generator --add-topic go --add-topic procedural-generation --add-topic fan-project --enable-issues`
-   (use `env -u GH_TOKEN -u GITHUB_TOKEN gh` inside the Copilot app), re-run `tools/release/scan_public.py <public clone> --git`, tag `v0.1.0` (release workflow), verify assets and checksums, and (optionally) delete the rc pre-release.
-Behaves differently while private: Actions run (private-repo minutes), releases/issues links are not reachable by others, no public search/stars; nothing in the README depends on a badge.
+## 5. Publication history (2026-12-11 to 2026-12-14)
+The repository was pushed **private** on 2026-12-11 ("make it public once we have something good"), with the first CI runs and the pre-releases `v0.1.0-rc.1`/`rc.2` as tests of the release pipeline. `v0.1.0` (2026-12-12) was released while private; it showed a broken header logo on the owner's Windows Server 2025 / Edge machine (#23) and was **withdrawn**: its release and tag were deleted, together with the rc releases and tags, before `v0.1.1` was tagged (so the generated notes list every merged PR). **`v0.1.1`** (2026-12-14, commit `f65e5c9`) is the first public release: tagged and verified while private (release workflow green, not a pre-release, 6 archives + `SHA256SUMS`, checksums match, darwin-arm64 `--version` 0.1.1 and 12/12 golden hashes, Windows exe PE check, page and logo from the built binary), then the repository was made public:
+`gh repo edit kasperbrandenburg/settlers2-10th-mapgenerator --visibility public --accept-visibility-change-consequences` (use `env -u GH_TOKEN -u GITHUB_TOKEN gh` inside the Copilot app). Before the flip: `scan_public.py <public clone> --git`, a scan of all issue/PR/comment/release texts for personal paths and e-mail addresses (only GitHub noreply addresses appear), settings check (squash only, branches auto-deleted, issues on, description/topics). After: unauthenticated checks of the repository page, README, release page and assets (checksum), issue templates, CI badge and community profile.
+Next steps: SignPath Foundation application and winget/Scoop (#16, the owner decides when to apply), macOS CI and the universal binary now that runners are free (#5), in-game tests (#3).
 
-## 6. Pre-publication checklist (first release)
+For a release candidate use `git tag -a vX.Y.Z-rc.N` (a tag with `-` is a pre-release); to preview the notes before tagging use the `generate-notes` command of section 4b. While the repository is private, release assets are visible only to the owner (`gh release download`).
+
+## 6. Pre-publication checklist (first release, all done)
 | # | Item | Status |
 |---|---|---|
 | 1 | Publication audit (`docs/publication-audit.md`), decisions recorded | ✅ |
@@ -119,7 +116,7 @@ Behaves differently while private: Actions run (private-repo minutes), releases/
 | 10 | GitHub settings: *Settings → Emails*: **Keep my email addresses private** and **Block command line pushes that expose my email** | ✅ owner, 2026-12-11 |
 | 11 | Force-push of the clean history (replaces GitHub's initial commit) | ✅ 2026-12-11 (single commit, name-only identity); since then pull requests with squash merges |
 | 12 | Check the first CI run is green (Actions tab); fix and push if not | ✅ 2026-12-11: first runs failed (actions/checkout@v4 cannot fetch from the SHA-256 repository → v6; the exporter had rewritten the scanner's own regex → fixed), then green; pre-release `v0.1.0-rc.1` published by the release workflow (6 archives + `SHA256SUMS`, darwin-arm64 archive downloaded, checksum and 12/12 golden CLI hashes verified) |
-| 13 | Tag `v0.1.0` (while still private), watch the release workflow, test a downloaded archive; then make the repository public | ⏳ issue #21 |
+| 13 | Tag (while still private), watch the release workflow, test a downloaded archive; then make the repository public | ✅ v0.1.1 tagged 2026-12-14, repository made public the same day |
 | 14 | Repository description/topics, issues on, squash merge only, branches auto-deleted | ✅ (no branch protection, no Discussions, no Dependabot yet) |
 
 ### Exact commands
