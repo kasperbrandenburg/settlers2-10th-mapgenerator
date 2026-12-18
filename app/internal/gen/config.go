@@ -17,11 +17,13 @@ type Config struct {
 	Sliders map[string]int `json:"sliders"`
 	// Rolls re-roll one group of random streams alone (stable generation, ADR 0018): 0 or absent = the plain seed.
 	Rolls map[string]uint32 `json:"rolls,omitempty"`
+	// Try is the draw of the land for the free layout (the generator tries again until the gate passes); internal, never serialised.
+	Try int `json:"-"`
 }
 
 // RollGroups maps a roll group to the pipeline stages whose random streams it re-rolls.
-var RollGroups = map[string][]string{"land": {"terrain", "detail", "blobs", "patterns", "meadow", "rock"}, "islands": {"isles", "isleres"}, "harbors": {"harbors"},
-	"ore": {"ore", "orenoise"}, "forest": {"trees", "treezone", "treespecies"}, "stones": {"stones", "stonezone"}, "animals": {"animals"},
+var RollGroups = map[string][]string{"land": {"terrain", "detail", "blobs", "patterns", "meadow", "rock", "freeland", "starts"}, "islands": {"isles", "isleres"}, "harbors": {"harbors"},
+	"ore": {"ore", "orenoise", "balance"}, "forest": {"trees", "treezone", "treespecies"}, "stones": {"stones", "stonezone"}, "animals": {"animals"},
 	"decor": {"doodads", "doodadzone", "fish", "jitter"}}
 
 var stageGroup = func() map[string]string {
@@ -37,6 +39,9 @@ var stageGroup = func() map[string]string {
 // sseed is the random stream of a stage: the seed's own stream, or (after a re-roll of the stage's group) a stream mixed with the roll.
 func (c *Config) sseed(stage string) uint64 {
 	s := stageSeed(c.Seed, stage)
+	if c.Try != 0 && stageGroup[stage] == "land" {
+		s = mix64(s + uint64(c.Try)*0xD1B54A32D192ED03)
+	}
 	r := c.Rolls[stageGroup[stage]]
 	if r == 0 {
 		return s
@@ -59,6 +64,9 @@ type Slider struct {
 var Sliders = []Slider{
 	{"water", "Water", "Land", "Little water", "Archipelago", 45, "Land/water ratio of the map"},
 	{"ruggedness", "Ruggedness", "Land", "Smooth", "Rugged", 50, "Height noise on the land (slopes are always capped so building stays possible)"},
+	{"land_shape", "Land shape", "Free layout", "Mirrored (exact)", "Free", 100, "2 and 3 players on the Free continent: Free = every player gets his own land, start position, mountains and resources, balanced by what each can reach (see the access table); Mirrored (exact) = every player's land is an exact copy of the others'"},
+	{"start_dist", "Start distance", "Free layout", "Close", "Far", 50, "Free land: how far apart the start positions are (about 20-45 nodes close, 45-100 far on 125x125); they are never opposite by rule"},
+	{"res_variety", "Resource variety between players", "Free layout", "Similar", "Very different", 50, "Free land: how different the players' resource mixes may be. The value of what each player can use may differ by 10 % (similar) to 22 % (very different); every player always reaches every ore type, stone, trees, animals or fish and the coast"},
 	{"mountains", "Mountains", "Mountains & ore", "None", "Many", 50, "Number of mountains per player (every player gets the same)"},
 	{"mountain_size", "Mountain size", "Mountains & ore", "Small", "Huge", 50, "Footprint and height of the mountains"},
 	{"ore", "Ore", "Mountains & ore", "Sparse", "Rich", 50, "Amount of coal, iron, gold and stone in the mountains"},
@@ -94,7 +102,7 @@ type LayoutInfo struct {
 
 // Layouts lists the shape generators (docs/layout-design.md). "classic" is the original round island and stays bit-exact.
 var Layouts = []LayoutInfo{
-	{"ragged", "Ragged continent", "One big landmass with an irregular coast, bays and peninsulas", []string{"coast"}},
+	{"ragged", "Ragged continent", "One big landmass with an irregular coast, bays and peninsulas. For 2 and 3 players this is the Free layout (Land shape slider): asymmetric land and free start positions", []string{"coast", "land_shape", "start_dist", "res_variety"}},
 	{"river", "River land", "Rivers between the players with fords; players start on separate banks", []string{"coast", "channels", "fords"}},
 	{"archipelago", "Archipelago", "A home island for every player, a central island and causeways", []string{"islands", "fords"}},
 	{"seafaring", "Seafaring", "One shared land plus neutral islands across a deep sea; harbour spots and ships are the way there (2 players from size 121, 4 players from 201)", []string{"islands", "island_size", "sea_width", "fords"}},

@@ -31,7 +31,12 @@ func (g *Geo) images(x, y int) []pt {
 	return []pt{{x, y}, g.pMX(x, y), g.pMY(x, y), g.pP(x, y)}
 }
 
-func (g *Geo) canonIdx(x, y int) int { return int(g.canon[y*g.W+x]) }
+func (g *Geo) canonIdx(x, y int) int {
+	if g.Free {
+		return y*g.W + x
+	}
+	return int(g.canon[y*g.W+x])
+}
 
 func (g *Geo) hexNbrs(x, y int, f func(nx, ny int)) {
 	o := y & 1
@@ -232,7 +237,9 @@ func pickOre(cfg *Config, g *Geo, pat []uint32, blobs []blob, central *blob) map
 	pOre := 350 + 6*sl["ore"]
 	mixing, variety := sl["ore_mixing"], sl["ore_variety"]
 	wts := oreShareWeights
-	wts[2] = wts[2] * (100 - sl["ore_central"]) / 100
+	if !g.Free { // the free layout has no central mountain: the balancer places the gold
+		wts[2] = wts[2] * (100 - sl["ore_central"]) / 100
+	}
 	type region struct {
 		bx, by, rad10 int
 		central       bool
@@ -302,7 +309,7 @@ func pickOre(cfg *Config, g *Geo, pat []uint32, blobs []blob, central *blob) map
 					m = 2
 				}
 			}
-			shuffle := !rg.central && variety > 0 && m >= 2 && int(hsh(os, 900+key, 0)%100) < variety && shuffleOK(g, comp)
+			shuffle := !g.Free && !rg.central && variety > 0 && m >= 2 && int(hsh(os, 900+key, 0)%100) < variety && shuffleOK(g, comp)
 			part := orePatchPartition(g, comp, m, ns, os, shuffle, rg.central)
 			sizes := make([]int, m)
 			for _, p := range part {

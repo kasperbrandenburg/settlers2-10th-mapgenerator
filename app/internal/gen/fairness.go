@@ -54,6 +54,20 @@ type Fairness struct {
 	Problems          []string           `json:"problems"`
 	Fair              bool               `json:"fair"`
 	Sea               *SeaReport         `json:"sea,omitempty"` // seafaring: sea body, gap, islands (outcomes are reported, never gated)
+	Free              bool               `json:"free"`          // free layout: the players' access is balanced instead of copied
+	Mirror            *Mirror            `json:"mirror,omitempty"`
+	Attempt           int                `json:"attempt"` // free layout: which draw of the land passed the gate (0 = the first)
+	Tolerance         int                `json:"tolerance"`
+	BalanceScore      int                `json:"balance_score"`
+	Access            []AccessPlayer     `json:"access,omitempty"`
+}
+
+// Mirror is how much of the map is a copy of itself under the symmetry of its player count: land / mountains chance-corrected (Cohen's kappa, per cent:
+// 100 = a perfect copy, about 0 = unrelated), trees = per cent of the trees whose image carries a tree.
+type Mirror struct {
+	Land  float64 `json:"land"`
+	Rock  float64 `json:"rock"`
+	Trees float64 `json:"trees"`
 }
 
 // Tolerances are the gate limits shown in the UI (percent imbalance; shipped = measured on the original maps with the same metrics).
@@ -147,6 +161,9 @@ func fairnessReport(r *Result) Fairness {
 		centre = []pt{{g.cx, g.cy}}
 	} else {
 		centre = g.blobImages((W-1)/2, (W-1)/2)
+		if g.Free {
+			centre = []pt{{W / 2, W / 2}}
+		}
 	}
 	R := radiusFor(W, g.Starts)
 	passable := make([]bool, n)
@@ -359,6 +376,9 @@ func fairnessReport(r *Result) Fairness {
 	rep.OreCoherence = int(math.Round(100 * oreAgreement(r.G, r.Res)))
 	rep.SiteImbalance = math.Max(rep.Dev["large"], rep.Dev["buildable"])
 	rep.Score = max(0, int(math.Round(100-5*rep.Imbalance)))
+	if g.Free {
+		return freeReport(r, rep)
+	}
 	variety := cfg.Sliders["ore_variety"] > 0
 	add := func(f string, a ...interface{}) { rep.Problems = append(rep.Problems, fmt.Sprintf(f, a...)) }
 	for _, key := range append(append([]string{}, mainKeys...), "path", "animals") {
@@ -483,5 +503,6 @@ func fairnessReport(r *Result) Fairness {
 		rep.Sea = &sea
 	}
 	rep.Fair = len(rep.Problems) == 0
+	rep.Mirror = mirrorSimilarity(r)
 	return rep
 }

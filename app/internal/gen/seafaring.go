@@ -573,14 +573,74 @@ func pickHarbors(cfg *Config, g *Geo, pat []uint32, water, coastal []bool, elev 
 		}
 		return got, bl
 	}
-	homeAll, bl := greedy(home, 3, nil, harborSep)
 	nExtra := func(v int) int { return (v * g.W) / (harborExtraDiv * 125) }
-	extraAll, _ := greedy(extraOrder, nExtra(100), bl, harborExtraSep)
-	for _, p := range homeAll[:min(want, len(homeAll))] {
-		place(p.x, p.y, "home")
-	}
-	for _, p := range extraAll[:min(nExtra(sl["harbors"]), len(extraAll))] {
-		place(p.x, p.y, "coast")
+	if g.Free {
+		// every player picks his own home spots by the same rule (distance harbor_dist from his start); all players get the same number (the smallest available)
+		n := len(g.Starts)
+		pool := make([][]key, n)
+		for k := 0; k < n; k++ {
+			for _, p := range cands {
+				if startMass[mass[p.y*g.W+p.x]] && g.ownerOf(p.x, p.y) == k && g.startDist(p.x, p.y) <= 25 {
+					pool[k] = append(pool[k], key{g.startDist(p.x, p.y), hsh(ss, p.y*g.W+p.x, 0), p.x, p.y})
+				}
+			}
+		}
+		// the distance every player's nearest home spot is aimed at: the one that all players can reach most closely (ties: nearest to harbor_dist)
+		tgt, tv, td := 0, 0, 0
+		for T := 8; T < 26; T++ {
+			worst := 0
+			for _, pl := range pool {
+				m := 99
+				for _, c := range pl {
+					m = min(m, abs(c.a-T))
+				}
+				worst = max(worst, m)
+			}
+			if tgt == 0 || worst < tv || (worst == tv && abs(T-D) < td) {
+				tgt, tv, td = T, worst, abs(T-D)
+			}
+		}
+		var bl []pt
+		homesBy := make([][]pt, n)
+		for k := 0; k < n; k++ {
+			ks := make([]key, len(pool[k]))
+			for i, c := range pool[k] {
+				ks[i] = key{abs(c.a - tgt), c.h, c.x, c.y}
+			}
+			sortKeys(ks)
+			homesBy[k], bl = greedy(ks, 3, bl, harborSep)
+		}
+		nHome := want
+		for _, h := range homesBy {
+			nHome = min(nHome, len(h))
+		}
+		for _, h := range homesBy {
+			for _, p := range h[:nHome] {
+				place(p.x, p.y, "home")
+			}
+		}
+		for k := 0; k < n; k++ {
+			var ks []key
+			for _, e := range extraOrder {
+				if g.ownerOf(e.x, e.y) == k {
+					ks = append(ks, e)
+				}
+			}
+			var got []pt
+			got, bl = greedy(ks, nExtra(100), bl, harborExtraSep)
+			for _, p := range got[:min(nExtra(sl["harbors"]), len(got))] {
+				place(p.x, p.y, "coast")
+			}
+		}
+	} else {
+		homeAll, bl := greedy(home, 3, nil, harborSep)
+		extraAll, _ := greedy(extraOrder, nExtra(100), bl, harborExtraSep)
+		for _, p := range homeAll[:min(want, len(homeAll))] {
+			place(p.x, p.y, "home")
+		}
+		for _, p := range extraAll[:min(nExtra(sl["harbors"]), len(extraAll))] {
+			place(p.x, p.y, "coast")
+		}
 	}
 	var homes []pt
 	for _, s := range spots {

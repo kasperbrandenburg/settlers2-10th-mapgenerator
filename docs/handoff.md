@@ -1,5 +1,8 @@
 # Handoff — start here
 
+## ▶ Free layout (2026-12-18, algo v11, issue #28 / PR #30)
+Owner redesign after the first "varied" attempt: asymmetric land, free start positions, access-balanced fairness for 2/3 players on Ragged continent (`land_shape` Free default / Mirrored exact = v10 byte-identical; new sliders `start_dist`, `res_variety`; Water = land share). Oracle block "free layout" in `tools/s2m_gen5.py` = Go `app/internal/gen/free.go`, 60 golden configs identical; model, gates, balancer and numbers in `docs/rules/free-layout.md`, ADR 0019. Open: in-game play-test (set in `~/Documents/s2-experiments/varied`), 3P on size 101 / Water 75 often rejected, other layouts and 4-6 players still exact copies, ore totals depend on the mountains (issue #29, algo v12 on top).
+
 ## ▶ Harbours in every layout (2026-12-11, algo v10)
 Pads (with continent positions, 8-node cleared zone, building room, symmetric home options, sea deepening) are placed in every layout/preset/player count; sliders `harbors`/`harbor_dist` in an always-visible "Harbours" group. Kit `~/Documents/s2-experiments/harbor7/` (12 maps, README_play). `rules/harbours.md`, E-APP-19. v9 maps are not reproducible.
 

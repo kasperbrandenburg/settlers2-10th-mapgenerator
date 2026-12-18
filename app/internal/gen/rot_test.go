@@ -17,7 +17,7 @@ func TestLayoutsSymmetryAndFairnessGate(t *testing.T) {
 			for _, preset := range []string{"islands", "gold_rush", "in_the_woods"} {
 				for _, seed := range seeds {
 					for _, variety := range []int{0, 70} {
-						cfg := Config{Seed: seed, Players: players, Preset: preset, Layout: layout, Size: 125, Sliders: map[string]int{"ore_variety": variety}}
+						cfg := Config{Seed: seed, Players: players, Preset: preset, Layout: layout, Size: 125, Sliders: map[string]int{"ore_variety": variety, "land_shape": 0}}
 						r, err := Generate(cfg)
 						if err != nil {
 							t.Fatal(err)

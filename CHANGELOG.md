@@ -4,6 +4,8 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 (0.x: the settings and the generation algorithm may still change between minor versions; the algorithm version `algo vN` is shown in the UI and written to `_fairness.json`).
 
 ## [Unreleased]
+### Added
+- **Free layout for 2 and 3 players** (#28, algorithm v11): on "Ragged continent" the map is no longer a mirror/rotation copy. Asymmetric land (the Water slider sets the share of land), **start positions searched on the land** (new "Start distance" slider; never opposite by rule), and fairness by an **access model** instead of identical copies: for every player the path distance to the nearest patch he can reach first of coal, iron, gold, granite, rocks, trees, animals/fish and the coast, the amounts within 25/40/60 path nodes and a weighted value; hard gates (every ore and stone reachable, equal start plateau, value within 10-22 % set by the new "Resource variety between players" slider), a deterministic balancer that retypes/grows/thins ore patches, and a new access table with balance score and mirror similarity in the fairness panel. New "Land shape" control: Free (default) or Mirrored (exact), which reproduces the previous maps of every layout byte for byte. River land, archipelago, lake district, mountain borders, round island, Seafaring and 4-6 players are unchanged (still exact copies). **Maps of Ragged continent for 2 and 3 players are not reproducible from earlier seeds** (use Land shape = Mirrored). See `docs/rules/free-layout.md`, ADR 0019.
 
 ## [0.1.1] - 2026-12-14 - first public release
 Version 0.1.0 (2026-12-12) was only used in the private repository and has been withdrawn; its content is part of this release.

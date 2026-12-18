@@ -162,7 +162,10 @@ function buildUI() {
   let html = "", group = "";
   for (const s of info.sliders) {
     if (s.group !== group) { group = s.group; html += `<div class="group">${group}</div>`; }
-    html += `<div class="slider" data-key="${s.key}" title="${s.help}"><div class="top"><b>${s.label}</b><span id="v_${s.key}"></span></div>
+    html += s.key === "land_shape" ?
+      `<div class="slider" data-key="${s.key}" title="${s.help}"><div class="top"><b>${s.label}</b><span id="v_${s.key}" style="display:none"></span></div>
+      <select id="s_${s.key}" style="width:100%"><option value="100">Free: own land, own start, balanced access</option><option value="0">Mirrored (exact copies)</option></select></div>` :
+      `<div class="slider" data-key="${s.key}" title="${s.help}"><div class="top"><b>${s.label}</b><span id="v_${s.key}"></span></div>
       <input type="range" min="0" max="100" id="s_${s.key}"><div class="ends"><span>${s.min}</span><span>${s.max}</span></div></div>`;
   }
   $("sliders").innerHTML = html;
@@ -190,7 +193,10 @@ function buildUI() {
 function syncForm() {
   $("layout").value = cfg.layout; $("layoutHelp").textContent = (info.layouts.find(l => l.key === cfg.layout) || {}).help || "";
   const used = (info.layouts.find(l => l.key === cfg.layout) || { sliders: [] }).sliders || [];
-  document.querySelectorAll(".slider").forEach(el => { const s = info.sliders.find(x => x.key === el.dataset.key); el.style.display = ((s.group === "Shape" || s.group === "Seafaring") && !used.includes(s.key)) ? "none" : ""; });
+  const freeOk = cfg.layout === "ragged" && cfg.players <= 3, isFree = freeOk && (cfg.sliders.land_shape ?? 100) > 0;
+  document.querySelectorAll(".slider").forEach(el => { const s = info.sliders.find(x => x.key === el.dataset.key);
+    el.style.display = ((s.group === "Shape" || s.group === "Seafaring") && !used.includes(s.key)) || (s.group === "Free layout" && (s.key === "land_shape" ? !freeOk : !isFree)) ? "none" : ""; });
+  document.querySelectorAll(".group").forEach(el => { if (el.textContent === "Free layout") el.style.display = freeOk ? "" : "none"; });
   document.querySelectorAll("[data-roll]").forEach(b => { const on = cfg.rolls && cfg.rolls[b.dataset.roll]; b.style.outline = on ? "2px solid #e0a030" : ""; });
   $("preset").value = cfg.preset; $("terrain").value = cfg.terrain; $("players").value = cfg.players; $("size").value = cfg.size; $("seed").value = cfg.seed;
   $("name").value = cfg.name; $("presetHelp").textContent = (info.presets.find(p => p.key === cfg.preset) || {}).help || "";
@@ -313,27 +319,68 @@ function draw(res) {
 const SHOW = [["large", "Large sites", "site"], ["buildable", "Large + medium sites", "site"], ["home", "Own land (buildable)", "res"], ["trees", "Trees", "res"], ["stones", "Rocks near the start", "res"], ["animals", "Animals near the start", "res"],
   ["coal", "Coal", "ore"], ["iron", "Iron ore", "ore"], ["gold", "Gold", "ore"], ["stone", "Granite", "ore"], ["fish", "Fish", "res"],
   ["harbors", "Home harbour spots (within 25)", "abs"], ["harbor_nearest", "Nearest home harbour spot", "abs"], ["stone_nearest", "Nearest rock", "abs"], ["animal_nearest", "Nearest animal", "abs"], ["coast", "Start to coast", "abs"], ["centre", "Start to centre", "abs"], ["path", "Land path to neighbour", "path"], ["bottleneck", "Narrowest passage", "abs"]];
+const TYPE_LABEL = { coal: "Coal", iron: "Iron ore", gold: "Gold", granite: "Granite", rocks: "Rocks (stone)", fish: "Fish", animals: "Animals", trees: "Trees", coast: "Coast / harbour" };
+function reportFree(res) {
+  const f = res.fairness, A = info.access, T = info.tolerances, n = f.players.length;
+  const v = $("verdict"), vals = f.access.map(a => a.value);
+  v.className = "verdict " + (f.fair ? "ok" : "bad");
+  v.innerHTML = (f.fair ? `✔ Balanced: every player reaches every resource, usable value within ${f.tolerance} %` : "✘ Not balanced — this seed cannot be exported") +
+    `<div class="score">Balance score ${f.balance_score}/100 · value ${vals.map((x, k) => "P" + (k + 1) + " " + Math.round(x / 10)).join(" · ")}</div>` +
+    (f.mirror ? `<div class="cmp">Mirror similarity: land ${Math.round(f.mirror.land)} %, mountains ${Math.round(f.mirror.rock)} %, trees ${Math.round(f.mirror.trees)} % (100 = a copy)${f.attempt > 0 ? " · draw " + (f.attempt + 1) : ""}</div>` : "");
+  $("mini").className = "verdict " + (f.fair ? "ok" : "bad");
+  $("mini").innerHTML = (f.fair ? "✔ Balanced" : "✘ Not balanced") + `<span class="score">score ${f.balance_score}/100</span>`;
+  const reach = (a, t) => a.reach[t] < 0 ? "–" : a.reach[t];
+  const cell = (a, t) => `<td>${reach(a, t)}${t === "coast" ? "" : ` <span class="dim">· ${a.amount[t][1]}</span>`}</td>`;
+  const dcls = t => { const r = f.access.map(a => a.reach[t]); const bad = r.some(x => x < 0 || x > (A.maxd[t] ?? A.maxd.animals)); return bad ? "r" : "g"; };
+  const rows = ["coal", "iron", "gold", "granite", "rocks", "fish", "animals", "trees", "coast"].map(t => {
+    const r = f.access.map(a => a.reach[t]).filter(x => x >= 0), lim = t === "fish" || t === "animals" ? "" : "≤ " + A.maxd[t];
+    let c = dcls(t); if (t === "fish" || t === "animals") { const ok = f.access.every(a => (a.reach.animals >= 0 && a.reach.animals <= A.maxd.animals) || (a.reach.fish >= 0 && a.reach.fish <= A.maxd.fish)); c = ok ? "g" : "r"; }
+    return `<tr><td>${TYPE_LABEL[t]} <span class="dim">(w ${A.weight[t] ?? "–"})</span></td>` + f.access.map(a => cell(a, t)).join("") + `<td class="d ${c}">${lim || "any"}</td></tr>`;
+  }).join("");
+  const sat = f.access.map(a => a.value);
+  const room = f.players.map(p => p.large);
+  $("ftable").innerHTML = "<tr><th>nodes to nearest own patch · amount within " + A.value_radius + "</th>" + f.players.map(p => `<th>P${p.player}</th>`).join("") + "<th>limit</th></tr>" + rows +
+    `<tr><td><b>Value of what he can use</b> (0–100)</td>` + sat.map(x => `<td><b>${Math.round(x / 10)}</b></td>`).join("") + `<td class="d ${(Math.max(...sat) - Math.min(...sat)) * 100 / Math.max(1, Math.max(...sat)) <= f.tolerance ? "g" : "r"}">±${f.tolerance}%</td></tr>` +
+    `<tr><td>Large building sites (within ${f.radius})</td>` + room.map(x => `<td>${x}</td>`).join("") + `<td class="d a">±25%</td></tr>` +
+    `<tr><td>Contested ore patches (near both)</td>` + f.access.map(a => `<td>${["coal", "iron", "gold", "granite"].reduce((s, t) => s + a.contested[t], 0)}</td>`).join("") + `<td class="d g">info</td></tr>`;
+  $("fnote").innerHTML = `<b>Equal opportunity, not equal outcome.</b> Every player has his own land and start position. For every resource the table shows the path distance from his start to the nearest patch he can reach at least as fast as any opponent (<b>green</b> = within the limit, <b>red</b> = too far or missing) and, in grey, how much lies within ${A.value_radius} path nodes. ` +
+    `The value is a weighted, saturating sum (gold ${A.weight.gold}, iron ${A.weight.iron}, coal ${A.weight.coal}, the rest ${A.weight.trees}; patches an opponent reaches almost as fast count half) and may differ by ${f.tolerance} % (Resource variety slider). ` +
+    `The start plateau is identical for everyone; harbour spots, rocks, animals and fish are part of the access check.`;
+  $("seaPanel").innerHTML = "";
+  const s = res.stats;
+  $("stats").innerHTML = [["Large building sites", s.large], ["Medium building sites", s.medium], ["Water nodes", s.water], ["Trees", s.trees], ["Stone deposits", s.stones], ["Animals", s.animals],
+    ["Decorations", s.doodads], ["Coal / iron", s.coal + " / " + s.iron], ["Gold / granite", s.gold + " / " + s.stone], ["Fish", s.fish], ["Height range", s.heightMin + " … " + s.heightMax]]
+    .map(([a, b]) => `<div>${a}</div><div>${b}</div>`).join("");
+  $("export").disabled = !f.fair; $("download").disabled = !f.fair;
+}
+
 function report(res) {
   const f = res.fairness, v = $("verdict"), T = info.tolerances, variety = (res.config.sliders.ore_variety || 0) > 0;
-  const tol = kind => kind === "site" ? T.site : T.exact;
+  const free = !!f.free, mir = f.mirror;
+  const tol = (kind, k) => free ? (kind === "site" || k === "home" ? T.site : T.free_tol) : (kind === "site" ? T.site : T.exact);
+  const dtol = k => free && k !== "centre" ? T.free_dist : 0;
   v.className = "verdict " + (f.fair ? "ok" : "bad");
-  v.innerHTML = (f.fair ? "✔ Fair: every player gets the same" : "✘ Not fair — this seed cannot be exported") +
+  v.innerHTML = (f.fair ? (free ? `✔ Fair: comparable for every player (counted resources within ${T.free_tol} %, distances within ${T.free_dist} nodes)` : "✔ Fair: every player gets the same") : "✘ Not fair — this seed cannot be exported") +
     `<div class="score">Fairness score ${f.score}/100 · largest difference ${f.imbalance.toFixed(1)} %</div>` +
     `<div class="cmp">Original maps: ${T.shipped_best}–${T.shipped_worst} % (median ${T.shipped_median} %)</div>`;
   $("mini").className = "verdict " + (f.fair ? "ok" : "bad");
   $("mini").innerHTML = (f.fair ? "✔ Fair" : "✘ Not fair") + `<span class="score">score ${f.score}/100 · largest difference ${f.imbalance.toFixed(1)} %</span>`;
   $("problems").innerHTML = f.problems.map(t => `<div class="problem">${t}</div>`).join("");
+  if (f.free) { reportFree(res); return; }
   if (f.sea) for (const k of ["harbors", "harbor_nearest"]) { const v = f.players.map(p => p[k]); f.dev[k] = Math.max(...v) - Math.min(...v); }
   const rows = SHOW.filter(r => f.sea || !["harbors", "harbor_nearest"].includes(r[0]));
   const val = (p, k) => ["harbors", "harbor_nearest", "large", "buildable", "trees", "stones", "home", "coast", "centre", "path", "bottleneck", "stone_nearest", "animals", "animal_nearest"].includes(k) ? p[k] : (p.goods[k] ?? 0);
-  const cls = (k, kind) => { const d = f.dev[k] || 0; if (kind === "abs") return d === 0 ? "g" : "r"; if (d === 0) return "g"; return d <= tol(kind) + 1e-9 ? "a" : "r"; };
+  const cls = (k, kind) => { const d = f.dev[k] || 0; if (kind === "abs") return d === 0 ? "g" : (d <= dtol(k) ? "a" : "r"); if (d === 0) return "g"; return d <= tol(kind, k) + 1e-9 ? "a" : "r"; };
   const lab = (k, kind) => { const d = f.dev[k] || 0; return kind === "abs" ? (d === 0 ? "=" : "±" + d) : (d === 0 ? "=" : d.toFixed(1) + "%"); };
   $("ftable").innerHTML = "<tr><th></th>" + f.players.map(p => `<th>P${p.player}</th>`).join("") + "<th>Δ</th></tr>" +
     rows.map(([k, l, kind]) => `<tr><td>${l}</td>` + f.players.map(p => `<td>${val(p, k)}</td>`).join("") + `<td class="d ${cls(k, kind)}">${lab(k, kind)}</td></tr>`).join("");
   $("fnote").innerHTML = `Counted within ${f.radius} nodes of each start (ore and fish within ${2 * f.radius}). <b>Green</b> = identical for everyone, <b>amber</b> = within the allowed difference ` +
+    (free ? `(counted resources ${T.free_tol} %, own land and building sites ${T.site} %, distances ${T.free_dist} nodes), <b>red</b> = too different (the map cannot be exported). ` +
+      `Every player has his own land shape, mountains, forests and coast (land shape slider); resources were levelled so that nobody has an advantage, the contested centre stays symmetric. ` +
+      (mir ? `<b>Mirror similarity</b>: land ${mir.land} %, mountains ${mir.rock} %, trees ${mir.trees} % (100 % = a perfect copy). ` : "") + (f.attempt > 0 ? `This land is draw ${f.attempt + 1} (the first ones did not meet the tolerances). ` : "") :
     `(${T.site} % for building-site counts, because the game's site rule is not mirror-symmetric), <b>red</b> = too different (the map cannot be exported). ` +
-    `Land, forests, stones, fish, ore, coast, distance to the centre and the way to the neighbours are mirrored or rotated for every player; ` +
-    (variety ? "the ore types of the patches inside each mountain are rotated between players (same patches, same totals, nearest ore of each kind within " + T.nearest_variety + " nodes)." : "the ore patches are identical in every equivalent mountain.");
+    `Land, forests, stones, fish, ore, coast, distance to the centre and the way to the neighbours are mirrored or rotated for every player; `) +
+    (free ? "" : variety ? "the ore types of the patches inside each mountain are rotated between players (same patches, same totals, nearest ore of each kind within " + T.nearest_variety + " nodes)." : "the ore patches are identical in every equivalent mountain.");
   const sea = f.sea;
   $("seaPanel").innerHTML = !sea ? "" : `<h3>Sea and islands</h3><div class="note">Equal opportunity, not equal outcome: the home harbour options above are gated (identical for every player); the neutral islands below ` +
     `may differ in size and resources and are only reported. Sea ${sea.sea_nodes} nodes, ${sea.gap >= 0 ? "narrowest gap between land masses " + sea.gap + " water nodes" : "no separate islands"}. ` +

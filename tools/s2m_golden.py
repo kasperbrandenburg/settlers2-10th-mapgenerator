@@ -71,7 +71,14 @@ CONFIGS = [
     dict(seed=50, preset="gold_rush", players=6, layout="walls", size=175, rolls=dict(harbors=9)),
     dict(seed=21, preset="free", players=6, size=125, sliders=dict(water=0, ruggedness=100, mountains=100, mountain_size=100, ore=100, ore_central=100,
                                                                  stones=100, fish=100, trees=100, forest_clumping=0, tree_barrier=100, doodads=100, start_clear=100)),
+    # free layout (algorithm v11): 2 and 3 players on the ragged layout, Land shape above 0 (the default)
+    dict(seed=51, preset="gold_rush", players=3, layout="ragged", size=125, sliders=dict(start_dist=20, res_variety=80)),
+    dict(seed=52, preset="continent", players=2, layout="ragged", size=101, sliders=dict(start_dist=100, water=70, harbors=70)),
+    dict(seed=53, preset="highlands", players=2, layout="ragged", size=125, sliders=dict(res_variety=0, mountains=80, trees=70)),
+    dict(seed=54, preset="islands", players=3, layout="ragged", size=151, sliders=dict(start_dist=70)),
 ]
+# the same ragged configs with Land shape 0 (exact mirror) stay pinned to their v10 hashes
+CONFIGS += [dict(c, sliders=dict(c.get("sliders", {}), land_shape=0)) for c in CONFIGS[:50] if c.get("layout") == "ragged" and c.get("players", 2) in (2, 3)]
 
 
 def digest(cfg):
@@ -84,11 +91,10 @@ def digest(cfg):
 
 def main(a):
     if "--update" in a:
-        out = []
-        for c in CONFIGS:
-            t = time.time()
-            out.append(digest(c))
-            print(c, f"{time.time() - t:.1f}s")
+        t = time.time()
+        with multiprocessing.Pool() as pool:
+            out = pool.map(digest, CONFIGS)
+        print(f"{len(out)} configs, {time.time() - t:.0f}s")
         json.dump({"algo": G.ALGO, "cases": out}, open(FILE, "w"), indent=1)
         open(FILE, "a").write("\n")
         return

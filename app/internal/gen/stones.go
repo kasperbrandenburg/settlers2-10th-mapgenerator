@@ -50,26 +50,14 @@ func pickStones(cfg *Config, g *Geo, pat []uint32, elev []int32, coastal []bool,
 	extra := home * 18 / 10
 	clear := min(clearRadius(sl)+3, max(9, R/2+1))
 	rockd := rockDistance(g, pat, 4)
-	var base, high []pt
-	for i := 0; i < g.N; i++ {
-		x, y := i%g.W, i/g.W
-		if !g.isCanon(i) || g.inZone(i) || pclass(pat[i]) != "Meadow" || coastal[i] || !isDry(g, elev, water, x, y) || g.startDist(x, y) < clear {
-			continue
-		}
-		base = append(base, pt{x, y})
-		if nodeZ(elev, g.EW, x, y) >= 1800 {
-			high = append(high, pt{x, y})
-		}
-	}
-	var blocked []pt
 	type keyed struct {
-		k uint64
-		p pt
+		k, k2 uint64
+		p     pt
 	}
 	sorted := func(list []pt, key func(p pt) uint64) []keyed {
 		o := make([]keyed, len(list))
 		for i, p := range list {
-			o[i] = keyed{key(p), p}
+			o[i] = keyed{key(p), 0, p}
 		}
 		sort.Slice(o, func(a, b int) bool {
 			if o[a].k != o[b].k {
@@ -82,69 +70,103 @@ func pickStones(cfg *Config, g *Geo, pat []uint32, elev []int32, coastal []bool,
 		})
 		return o
 	}
-	// greedy in a fixed priority order; returns the centres in placement order (prefixes are nested)
-	place := func(order []keyed, count, lo, hi int) []pt {
-		var got []pt
-		for _, o := range order {
-			if len(got) >= count {
-				break
-			}
-			sd := g.startDist(o.p.x, o.p.y)
-			if sd < lo || sd > hi {
+	for _, flt := range cellFilters(g) { // one pass for the canonical nodes, or one pass per player (free mode)
+		var base, high []pt
+		for i := 0; i < g.N; i++ {
+			x, y := i%g.W, i/g.W
+			if !flt(x, y) || g.inZone(i) || pclass(pat[i]) != "Meadow" || coastal[i] || !isDry(g, elev, water, x, y) || g.startDist(x, y) < clear {
 				continue
 			}
-			near := false
-			for _, q := range blocked {
-				if hexDist(o.p.x, o.p.y, q.x, q.y) < stoneSep {
-					near = true
+			base = append(base, pt{x, y})
+			if nodeZ(elev, g.EW, x, y) >= 1800 {
+				high = append(high, pt{x, y})
+			}
+		}
+		var blocked []pt
+		// greedy in a fixed priority order; returns the centres in placement order (prefixes are nested)
+		place := func(order []keyed, count, lo, hi int) []pt {
+			var got []pt
+			for _, o := range order {
+				if len(got) >= count {
 					break
 				}
+				sd := g.startDist(o.p.x, o.p.y)
+				if sd < lo || sd > hi {
+					continue
+				}
+				near := false
+				for _, q := range blocked {
+					if hexDist(o.p.x, o.p.y, q.x, q.y) < stoneSep {
+						near = true
+						break
+					}
+				}
+				if near {
+					continue
+				}
+				got = append(got, o.p)
+				blocked = append(blocked, g.rep(o.p.x, o.p.y)...)
 			}
-			if near {
-				continue
-			}
-			got = append(got, o.p)
-			blocked = append(blocked, g.images(o.p.x, o.p.y)...)
+			return got
 		}
-		return got
-	}
-	// stable generation: home and extra clumps are computed for the largest slider value, the slider takes a prefix
-	homeKey := func(p pt) uint64 { return hsh(ss+5, p.y*g.W+p.x, 0) }
-	maxHome := max(stoneMinHome, (6+100*2/5)*f/100)
-	nhMax := max(2, (maxHome+4)/8)
-	nh := max(2, (home+4)/8)
-	hom := place(sorted(high, homeKey), nhMax, clear+1, R-2)
-	cand := high
-	if len(hom) < nhMax {
-		cand = base
-		hom = append(hom, place(sorted(base, homeKey), nhMax-len(hom), clear+1, R-2)...)
-	}
-	if len(hom) < nhMax {
-		hom = append(hom, place(sorted(base, homeKey), nhMax-len(hom), clear+1, R+3)...)
-	}
-	xtrMax := max(2, (maxHome*18/10+4)/8)
-	xtr := place(sorted(cand, func(p pt) uint64 {
-		v := hsh(ss+7, p.y*g.W+p.x, 0) % 1000
-		if rockd[p.y*g.W+p.x] > 4 {
-			v += 500
+		// stable generation: home and extra clumps are computed for the largest slider value, the slider takes a prefix
+		homeKey := func(p pt) uint64 { return hsh(ss+5, p.y*g.W+p.x, 0) }
+		maxHome := max(stoneMinHome, (6+100*2/5)*f/100)
+		nhMax := max(2, (maxHome+4)/8)
+		nh := max(2, (home+4)/8)
+		var first []pt
+		if g.Free { // every player gets his nearest rocks at the same distance (the first clump is chosen by its distance to the start)
+			o := make([]keyed, len(high))
+			for i, p := range high {
+				o[i] = keyed{uint64(abs(g.startDist(p.x, p.y) - (clear + 4))), hsh(ss+5, p.y*g.W+p.x, 0), p}
+			}
+			sort.Slice(o, func(a, b int) bool {
+				if o[a].k != o[b].k {
+					return o[a].k < o[b].k
+				}
+				if o[a].k2 != o[b].k2 {
+					return o[a].k2 < o[b].k2
+				}
+				if o[a].p.x != o[b].p.x {
+					return o[a].p.x < o[b].p.x
+				}
+				return o[a].p.y < o[b].p.y
+			})
+			first = place(o, 1, clear+1, R-2)
 		}
-		return v
-	}), xtrMax, R-1, 1<<20)
-	centres := append(append([]pt{}, hom[:min(nh, len(hom))]...), xtr[:min(max(2, (extra+4)/8), len(xtr))]...)
-	for _, c := range centres {
-		sz := 5 + int(hsh(ss+11, c.y*g.W+c.x, 0)%7)
-		mem := sorted(cand, func(p pt) uint64 { return hsh(ss+13, p.y*g.W+p.x, 0) })
-		n := 0
-		for _, m := range mem {
-			if n >= sz {
-				break
+		hom := append(first, place(sorted(high, homeKey), nhMax-len(first), clear+1, R-2)...)
+		cand := high
+		if len(hom) < nhMax {
+			cand = base
+			hom = append(hom, place(sorted(base, homeKey), nhMax-len(hom), clear+1, R-2)...)
+		}
+		if len(hom) < nhMax {
+			hom = append(hom, place(sorted(base, homeKey), nhMax-len(hom), clear+1, R+3)...)
+		}
+		xtrMax := max(2, (maxHome*18/10+4)/8)
+		xtr := place(sorted(cand, func(p pt) uint64 {
+			v := hsh(ss+7, p.y*g.W+p.x, 0) % 1000
+			if rockd[p.y*g.W+p.x] > 4 {
+				v += 500
 			}
-			i := m.p.y*g.W + m.p.x
-			if _, taken := out[i]; taken || hexDist(m.p.x, m.p.y, c.x, c.y) > 3 {
-				continue
+			return v
+		}), xtrMax, R-1, 1<<20)
+		centres := append(append([]pt{}, hom[:min(nh, len(hom))]...), xtr[:min(max(2, (extra+4)/8), len(xtr))]...)
+		for _, c := range centres {
+			sz := 5 + int(hsh(ss+11, c.y*g.W+c.x, 0)%7)
+			mem := sorted(cand, func(p pt) uint64 { return hsh(ss+13, p.y*g.W+p.x, 0) })
+			n := 0
+			for _, m := range mem {
+				if n >= sz {
+					break
+				}
+				i := m.p.y*g.W + m.p.x
+				if _, taken := out[i]; taken || hexDist(m.p.x, m.p.y, c.x, c.y) > 3 {
+					continue
+				}
+				out[i] = fam.Stones[int(hsh(ss+3, i, 0)%uint64(len(fam.Stones)))]
+				n++
 			}
-			out[i] = fam.Stones[int(hsh(ss+3, i, 0)%uint64(len(fam.Stones)))]
-			n++
 		}
 	}
 	return out

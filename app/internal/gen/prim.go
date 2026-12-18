@@ -10,7 +10,7 @@ import (
 const (
 	seaLevel = -100
 	// Algo is the algorithm id; golden hashes are per algo.
-	Algo = "v10"
+	Algo = "v11"
 )
 
 func fdiv(a, b int) int {
@@ -51,7 +51,7 @@ func hsh(seed uint64, a, b int) uint64 {
 }
 
 var stageIDs = map[string]uint64{"terrain": 1, "detail": 2, "blobs": 3, "patterns": 4, "ore": 5, "orenoise": 6, "fish": 7, "trees": 8, "treezone": 9,
-	"treespecies": 10, "stones": 11, "doodads": 12, "doodadzone": 13, "jitter": 14, "guid": 15, "meadow": 16, "rock": 17, "stonezone": 18, "animals": 19, "isles": 20, "harbors": 21, "isleres": 22}
+	"treespecies": 10, "stones": 11, "doodads": 12, "doodadzone": 13, "jitter": 14, "guid": 15, "meadow": 16, "rock": 17, "stonezone": 18, "animals": 19, "isles": 20, "harbors": 21, "isleres": 22, "freeland": 23, "starts": 24, "balance": 25}
 
 func stageSeed(seed uint32, stage string) uint64 {
 	return mix64(uint64(seed)*0x100000001B3 + stageIDs[stage]*0x9E3779B1)
