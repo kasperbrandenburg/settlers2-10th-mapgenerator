@@ -1,5 +1,5 @@
 {
- "algo": "v10",
+ "algo": "v11",
  "cases": [
   {
    "config": {
@@ -34,7 +34,10 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 50,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
@@ -76,7 +79,10 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 50,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
@@ -118,7 +124,10 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 50,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
@@ -160,7 +169,10 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 50,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
@@ -202,7 +214,10 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 50,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
@@ -244,7 +259,10 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 50,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
@@ -286,7 +304,10 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 50,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
@@ -328,7 +349,10 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 50,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
@@ -370,7 +394,10 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 50,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
@@ -412,7 +439,10 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 50,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
@@ -454,7 +484,10 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 50,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
@@ -496,7 +529,10 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 50,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
@@ -538,7 +574,10 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 50,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
@@ -580,7 +619,10 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 50,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
@@ -622,7 +664,10 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 50,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
@@ -664,7 +709,10 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 50,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
@@ -706,7 +754,10 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 50,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
@@ -748,7 +799,10 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 50,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
@@ -790,7 +844,10 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 50,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
@@ -832,7 +889,10 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 50,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
@@ -874,7 +934,10 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 50,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
@@ -916,13 +979,16 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 50,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "ragged",
     "rolls": {}
    },
-   "sha256_s2m": "e4869ce4d399a53ad9541705cebfa00836bb20ce6f69959be7d9ae279f233c02",
-   "sha256_bmp": "83413b546acd18bd67097811b41e77d964ba08d73ae237410209b77195c532c6",
+   "sha256_s2m": "248ad3736a6c909cd9beb40906aea04fe39df75c8302fdfed20be3c2cd1c8b30",
+   "sha256_bmp": "9b89f2154867a35a69c1a7498772d73e27ba09d6cf7e81187f0592ef2e1a4b45",
    "fair": true
   },
   {
@@ -958,7 +1024,10 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 50,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "river",
     "rolls": {}
@@ -1000,7 +1069,10 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 50,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "walls",
     "rolls": {}
@@ -1042,7 +1114,10 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 50,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "archipelago",
     "rolls": {}
@@ -1084,7 +1159,10 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 50,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "lakes",
     "rolls": {}
@@ -1126,7 +1204,10 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 50,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "river",
     "rolls": {}
@@ -1168,7 +1249,10 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 50,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "ragged",
     "rolls": {}
@@ -1210,7 +1294,10 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 50,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
@@ -1252,7 +1339,10 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 50,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "river",
     "rolls": {}
@@ -1294,7 +1384,10 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 50,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "archipelago",
     "rolls": {}
@@ -1336,7 +1429,10 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 50,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "walls",
     "rolls": {}
@@ -1378,7 +1474,10 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 50,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "walls",
     "rolls": {}
@@ -1420,7 +1519,10 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 50,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
@@ -1462,7 +1564,10 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 50,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "ragged",
     "rolls": {}
@@ -1504,7 +1609,10 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 50,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
@@ -1546,7 +1654,10 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 50,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "walls",
     "rolls": {}
@@ -1588,7 +1699,10 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 50,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "seafaring",
     "rolls": {}
@@ -1630,7 +1744,10 @@
      "island_size": 80,
      "sea_width": 20,
      "harbors": 100,
-     "harbor_dist": 0
+     "harbor_dist": 0,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "seafaring",
     "rolls": {}
@@ -1672,7 +1789,10 @@
      "island_size": 50,
      "sea_width": 100,
      "harbors": 20,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "seafaring",
     "rolls": {}
@@ -1714,7 +1834,10 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 50,
-     "harbor_dist": 100
+     "harbor_dist": 100,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "seafaring",
     "rolls": {}
@@ -1756,7 +1879,10 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 50,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "seafaring",
     "rolls": {
@@ -1807,7 +1933,10 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 50,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "classic",
     "rolls": {
@@ -1852,7 +1981,10 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 50,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "seafaring",
     "rolls": {}
@@ -1894,13 +2026,16 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 100,
-     "harbor_dist": 0
+     "harbor_dist": 0,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "ragged",
     "rolls": {}
    },
-   "sha256_s2m": "7884e2110eef7768ad3d08493967cb815455892d0cdbca15661a5768318d786d",
-   "sha256_bmp": "49435992881ef9492abdf857df11666715bd7383354408be238f06b96d2e0233",
+   "sha256_s2m": "d06a25dbcfab096713d9187537d2b49fe7e96040f76b95f0045f97129319dc39",
+   "sha256_bmp": "d77952217c0bf6c55891121776a9fdadb6ee7c59adcce6eb0837efb30872c9ee",
    "fair": true
   },
   {
@@ -1936,7 +2071,10 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 70,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "river",
     "rolls": {}
@@ -1978,7 +2116,10 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 0,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "lakes",
     "rolls": {}
@@ -2020,7 +2161,10 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 50,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "walls",
     "rolls": {
@@ -2064,13 +2208,331 @@
      "island_size": 50,
      "sea_width": 50,
      "harbors": 50,
-     "harbor_dist": 40
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
    },
    "sha256_s2m": "b75ae08321ffabf33db93e211ebb4463e0f57f45849aad1d256e803d70093dae",
    "sha256_bmp": "7d3c9d72b1b1e6220e924de73c38e43f1434a421fa0302ed0ba2bb2cf6610d5e",
+   "fair": true
+  },
+  {
+   "config": {
+    "seed": 51,
+    "size": 125,
+    "players": 3,
+    "terrain": "standard",
+    "preset": "gold_rush",
+    "name": "s2gen_ragged_gold_rush_51",
+    "sliders": {
+     "water": 35,
+     "ruggedness": 50,
+     "mountains": 45,
+     "mountain_size": 50,
+     "ore": 55,
+     "ore_central": 100,
+     "stones": 40,
+     "trees": 45,
+     "forest_clumping": 60,
+     "tree_barrier": 0,
+     "fish": 50,
+     "doodads": 50,
+     "start_clear": 50,
+     "coast": 50,
+     "channels": 40,
+     "fords": 40,
+     "lakes": 50,
+     "islands": 50,
+     "ore_variety": 0,
+     "ore_mixing": 0,
+     "animals": 50,
+     "island_size": 50,
+     "sea_width": 50,
+     "harbors": 50,
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 20,
+     "res_variety": 80
+    },
+    "layout": "ragged",
+    "rolls": {}
+   },
+   "sha256_s2m": "f81c7215543a68817fcd74a74216625d246bd2f65863825b56561b6011e153c7",
+   "sha256_bmp": "f4696e8bc2c111f4b7a74e40d4e0b92b81ae1df9b708f9f03e85182d6ed1dfa7",
+   "fair": true
+  },
+  {
+   "config": {
+    "seed": 52,
+    "size": 101,
+    "players": 2,
+    "terrain": "standard",
+    "preset": "continent",
+    "name": "s2gen_ragged_continent_52",
+    "sliders": {
+     "water": 70,
+     "ruggedness": 50,
+     "mountains": 60,
+     "mountain_size": 50,
+     "ore": 50,
+     "ore_central": 0,
+     "stones": 40,
+     "trees": 50,
+     "forest_clumping": 60,
+     "tree_barrier": 0,
+     "fish": 40,
+     "doodads": 50,
+     "start_clear": 50,
+     "coast": 50,
+     "channels": 40,
+     "fords": 40,
+     "lakes": 50,
+     "islands": 50,
+     "ore_variety": 0,
+     "ore_mixing": 0,
+     "animals": 50,
+     "island_size": 50,
+     "sea_width": 50,
+     "harbors": 70,
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 100,
+     "res_variety": 50
+    },
+    "layout": "ragged",
+    "rolls": {}
+   },
+   "sha256_s2m": "46a235a4022861b5e1df9a2a00400086e0175730bc434944cae8c8f070a9479f",
+   "sha256_bmp": "dda4f83e4647b6fa51238551e1cb44228bb745eb73b9b96ab3f88810ddf08755",
+   "fair": true
+  },
+  {
+   "config": {
+    "seed": 53,
+    "size": 125,
+    "players": 2,
+    "terrain": "standard",
+    "preset": "highlands",
+    "name": "s2gen_ragged_highlands_53",
+    "sliders": {
+     "water": 35,
+     "ruggedness": 70,
+     "mountains": 80,
+     "mountain_size": 70,
+     "ore": 50,
+     "ore_central": 0,
+     "stones": 40,
+     "trees": 70,
+     "forest_clumping": 60,
+     "tree_barrier": 0,
+     "fish": 50,
+     "doodads": 50,
+     "start_clear": 50,
+     "coast": 50,
+     "channels": 40,
+     "fords": 40,
+     "lakes": 50,
+     "islands": 50,
+     "ore_variety": 0,
+     "ore_mixing": 0,
+     "animals": 50,
+     "island_size": 50,
+     "sea_width": 50,
+     "harbors": 50,
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 50,
+     "res_variety": 0
+    },
+    "layout": "ragged",
+    "rolls": {}
+   },
+   "sha256_s2m": "ac34602b9d1b6a347894211935d9d2dc90807972bcb38ed3bb5dd62faf0f1b0a",
+   "sha256_bmp": "35178d3553c114c08cce524de6ea68251b3571a703722433f77d1e4c8552691e",
+   "fair": true
+  },
+  {
+   "config": {
+    "seed": 54,
+    "size": 151,
+    "players": 3,
+    "terrain": "standard",
+    "preset": "islands",
+    "name": "s2gen_ragged_islands_54",
+    "sliders": {
+     "water": 75,
+     "ruggedness": 50,
+     "mountains": 45,
+     "mountain_size": 50,
+     "ore": 50,
+     "ore_central": 0,
+     "stones": 40,
+     "trees": 50,
+     "forest_clumping": 60,
+     "tree_barrier": 0,
+     "fish": 60,
+     "doodads": 50,
+     "start_clear": 50,
+     "coast": 50,
+     "channels": 40,
+     "fords": 40,
+     "lakes": 50,
+     "islands": 50,
+     "ore_variety": 0,
+     "ore_mixing": 0,
+     "animals": 50,
+     "island_size": 50,
+     "sea_width": 50,
+     "harbors": 50,
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 70,
+     "res_variety": 50
+    },
+    "layout": "ragged",
+    "rolls": {}
+   },
+   "sha256_s2m": "2158797b4c352a4587b6bb551ab54bdfb4ecd9883438bac600935d32b4b83bb8",
+   "sha256_bmp": "427fb84ed9ca36570b0dc0c74ae163bd3f3c01324ec6c3a3437160c4081ca90a",
+   "fair": true
+  },
+  {
+   "config": {
+    "seed": 22,
+    "size": 125,
+    "players": 2,
+    "terrain": "standard",
+    "preset": "continent",
+    "name": "s2gen_ragged_continent_22",
+    "sliders": {
+     "water": 20,
+     "ruggedness": 50,
+     "mountains": 60,
+     "mountain_size": 50,
+     "ore": 50,
+     "ore_central": 0,
+     "stones": 40,
+     "trees": 50,
+     "forest_clumping": 60,
+     "tree_barrier": 0,
+     "fish": 40,
+     "doodads": 50,
+     "start_clear": 50,
+     "coast": 50,
+     "channels": 40,
+     "fords": 40,
+     "lakes": 50,
+     "islands": 50,
+     "ore_variety": 0,
+     "ore_mixing": 0,
+     "animals": 50,
+     "island_size": 50,
+     "sea_width": 50,
+     "harbors": 50,
+     "harbor_dist": 40,
+     "land_shape": 0,
+     "start_dist": 50,
+     "res_variety": 50
+    },
+    "layout": "ragged",
+    "rolls": {}
+   },
+   "sha256_s2m": "e4869ce4d399a53ad9541705cebfa00836bb20ce6f69959be7d9ae279f233c02",
+   "sha256_bmp": "83413b546acd18bd67097811b41e77d964ba08d73ae237410209b77195c532c6",
+   "fair": true
+  },
+  {
+   "config": {
+    "seed": 47,
+    "size": 125,
+    "players": 2,
+    "terrain": "standard",
+    "preset": "continent",
+    "name": "s2gen_ragged_continent_47",
+    "sliders": {
+     "water": 20,
+     "ruggedness": 50,
+     "mountains": 60,
+     "mountain_size": 50,
+     "ore": 50,
+     "ore_central": 0,
+     "stones": 40,
+     "trees": 50,
+     "forest_clumping": 60,
+     "tree_barrier": 0,
+     "fish": 40,
+     "doodads": 50,
+     "start_clear": 50,
+     "coast": 50,
+     "channels": 40,
+     "fords": 40,
+     "lakes": 50,
+     "islands": 50,
+     "ore_variety": 0,
+     "ore_mixing": 0,
+     "animals": 50,
+     "island_size": 50,
+     "sea_width": 50,
+     "harbors": 100,
+     "harbor_dist": 0,
+     "land_shape": 0,
+     "start_dist": 50,
+     "res_variety": 50
+    },
+    "layout": "ragged",
+    "rolls": {}
+   },
+   "sha256_s2m": "7884e2110eef7768ad3d08493967cb815455892d0cdbca15661a5768318d786d",
+   "sha256_bmp": "49435992881ef9492abdf857df11666715bd7383354408be238f06b96d2e0233",
+   "fair": true
+  },
+  {
+   "config": {
+    "seed": 51,
+    "size": 125,
+    "players": 3,
+    "terrain": "standard",
+    "preset": "gold_rush",
+    "name": "s2gen_ragged_gold_rush_51",
+    "sliders": {
+     "water": 35,
+     "ruggedness": 50,
+     "mountains": 45,
+     "mountain_size": 50,
+     "ore": 55,
+     "ore_central": 100,
+     "stones": 40,
+     "trees": 45,
+     "forest_clumping": 60,
+     "tree_barrier": 0,
+     "fish": 50,
+     "doodads": 50,
+     "start_clear": 50,
+     "coast": 50,
+     "channels": 40,
+     "fords": 40,
+     "lakes": 50,
+     "islands": 50,
+     "ore_variety": 0,
+     "ore_mixing": 0,
+     "animals": 50,
+     "island_size": 50,
+     "sea_width": 50,
+     "harbors": 50,
+     "harbor_dist": 40,
+     "land_shape": 0,
+     "start_dist": 20,
+     "res_variety": 80
+    },
+    "layout": "ragged",
+    "rolls": {}
+   },
+   "sha256_s2m": "d78fb1fcad0b0c3a4aee45523a6ea7270c630e287a48d132977cdcd6b6a6e11e",
+   "sha256_bmp": "ad6b40904d8e1374db9a7e6859308d9e17b88f461c96a6e653d28a49fe478b3c",
    "fair": true
   }
  ]

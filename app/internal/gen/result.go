@@ -2,6 +2,7 @@ package gen
 
 import (
 	"encoding/binary"
+	"fmt"
 	"sort"
 
 	"s2mapgen/internal/container"
@@ -38,19 +39,66 @@ type Result struct {
 	Report    Fairness
 	Harbors   []HarborSpot
 	HarborRep HarborReport
+	acc       []accP // free layout: the access of every player and the path distances it was measured on
+	dists     [][]int
 }
 
-// Generate runs the whole pipeline.
+// Generate runs the whole pipeline. Free layout (algorithm v11): the land is drawn up to freeTries times until its start rooms agree and the access gates pass;
+// the first attempt that passes wins, otherwise the attempt with the fewest problems (reported as unfair).
 func Generate(in Config) (*Result, error) {
 	cfg, err := Resolve(in)
 	if err != nil {
 		return nil, err
 	}
-	g := newGeo(cfg.Size, cfg.Players)
+	if !freeApplicable(&cfg) {
+		return generateOnce(cfg, false), nil
+	}
+	var best *Result
+	for t := 0; t < freeTries; t++ {
+		c := cfg
+		c.Try = t
+		r := generateOnce(c, true)
+		if r == nil {
+			continue
+		}
+		r.Report.Attempt = t
+		if r.Report.Fair {
+			best = r
+			break
+		}
+		if best == nil || len(r.Report.Problems) < len(best.Report.Problems) {
+			best = r
+		}
+	}
+	t := freeTries
+	for best == nil && t < freeTries+40 { // no attempt passed the early check: take the first land that has start positions at all
+		c := cfg
+		c.Try = t
+		best = generateOnce(c, false)
+		t++
+	}
+	if best == nil {
+		return nil, fmt.Errorf("no start positions fit on this land: try another seed or a larger map")
+	}
+	if best.Report.Attempt == 0 && !best.Report.Fair {
+		best.Report.Attempt = t - 1
+	}
+	best.Cfg = cfg
+	return best, nil
+}
+
+// generateOnce is one pass of the pipeline for a resolved config; with early a free land whose start rooms differ is rejected (nil) before the content is generated.
+func generateOnce(cfg Config, early bool) *Result {
+	var g *Geo
 	var blobs []blob
 	var central *blob
 	var elev []int32
-	if cfg.Layout != "classic" {
+	if freeApplicable(&cfg) {
+		g, blobs, elev = freeTerrain(&cfg)
+		if g == nil {
+			return nil
+		}
+	} else if g = newGeo(cfg.Size, cfg.Players); cfg.Layout != "classic" {
 		lc := newLayoutCtx(&cfg, g)
 		blobs, central = makeBlobsLayout(&cfg, g, lc)
 		elev = buildElevationLayout(&cfg, g, lc, blobs, central)
@@ -67,6 +115,9 @@ func Generate(in Config) (*Result, error) {
 	water := deriveWater(elev, g)
 	coastal := deriveCoastal(water, g)
 	pat := buildPatterns(&cfg, g, elev, water, coastal)
+	if early && g.Free && terrainProblems(g, pat, water, coastal, elev) {
+		return nil
+	}
 	harbors, harborRep := pickHarbors(&cfg, g, pat, water, coastal, elev)
 	ore := pickOre(&cfg, g, pat, blobs, central)
 	fish := pickFish(&cfg, g, water)
@@ -102,6 +153,14 @@ func Generate(in Config) (*Result, error) {
 	r.Doodads = varyDoodads(&cfg, pickDoodads(&cfg, g, pat, water, r.Deposits))
 	r.Animals = pickAnimals(&cfg, g, pat, coastal, water, r.Deposits, elev)
 	r.Grid = flagsFor(g, pat, water, coastal, r.Deposits)
+	if g.Free { // the balancer evens out what the players can reach by moving ore only
+		r.dists = make([][]int, len(g.Starts))
+		ok := passableNodes(g, water, r.Grid)
+		for k, s := range g.Starts {
+			r.dists[k] = landBFS(g, ok, s.y*g.W+s.x)
+		}
+		r.Res, r.acc, _ = balanceFree(&cfg, g, pat, water, coastal, r.Res, r.Stones, r.Trees, r.Animals, r.dists)
+	}
 	r.IDs, r.Recs = buildContinents(g, water, r.Grid)
 	r.Harbors, r.HarborRep = harbors, harborRep
 	for _, sp := range harbors {
@@ -110,7 +169,7 @@ func Generate(in Config) (*Result, error) {
 	}
 	r.Sites = predictSites(g, r.Grid, elev, 1150)
 	r.Report = fairnessReport(r)
-	return r, nil
+	return r
 }
 
 func predictSites(g *Geo, grid []uint32, elev []int32, thr int) []int8 {

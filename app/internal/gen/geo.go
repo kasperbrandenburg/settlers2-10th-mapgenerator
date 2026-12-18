@@ -17,6 +17,9 @@ type Geo struct {
 	oreSlots                      []oreSlot        // nodes of the mountains whose ore types rotate per player (ore_variety)
 	oreMountain                   map[int][]string // mountain key -> ore name per patch
 	harborZone                    []bool           // nodes within harborZone of a harbour pad: no trees, rocks or animals there (seafaring)
+	// free layout (algorithm v11, docs/rules/free-layout.md): no node is a copy of another, the players' access is balanced instead
+	Free  bool
+	owner []int32 // free mode: nearest start of every node (ties: the lower number)
 }
 
 func (g *Geo) inZone(i int) bool { return g.harborZone != nil && g.harborZone[i] }
@@ -37,7 +40,7 @@ func newGeo(size, players int) *Geo {
 	g.canon = make([]int32, g.N)
 	for y := 0; y < g.H; y++ {
 		for x := 0; x < g.W; x++ {
-			o := g.orbit(x, y)[0]
+			o := g.symOrbit(x, y)[0]
 			g.canon[y*g.W+x] = int32(o.y*g.W + o.x)
 		}
 	}
@@ -49,6 +52,14 @@ func (g *Geo) pMY(x, y int) pt { return pt{x, g.H - 1 - y} }
 func (g *Geo) pP(x, y int) pt  { return pt{g.W - 1 - x - (y & 1), g.H - 1 - y} }
 
 func (g *Geo) orbit(x, y int) []pt {
+	if g.Free {
+		return []pt{{x, y}}
+	}
+	return g.symOrbit(x, y)
+}
+
+// symOrbit is the orbit under the symmetry group, whatever the land shape mode.
+func (g *Geo) symOrbit(x, y int) []pt {
 	if g.Rot {
 		return g.orbitRot(x, y)
 	}
@@ -68,7 +79,34 @@ func (g *Geo) orbit(x, y int) []pt {
 }
 
 // isCanon reports whether node index i is the canonical node of its orbit.
-func (g *Geo) isCanon(i int) bool { return int(g.canon[i]) == i }
+func (g *Geo) isCanon(i int) bool { return g.Free || int(g.canon[i]) == i }
+
+// symCanon is the canonical node of the symmetry orbit (also in free mode).
+
+// rep lists the nodes that receive a copy of what is placed on (x, y): the symmetry images, or only the node itself in free mode.
+func (g *Geo) rep(x, y int) []pt {
+	if g.Free {
+		return []pt{{x, y}}
+	}
+	return g.images(x, y)
+}
+
+// ownerOf is the index of the player whose start is nearest to the node (ties: the lower number); free mode.
+func (g *Geo) ownerOf(x, y int) int {
+	if g.owner == nil {
+		g.owner = make([]int32, g.N)
+		for i := range g.owner {
+			best, bd := 0, 1<<30
+			for k, s := range g.Starts {
+				if d := hexDist(i%g.W, i/g.W, s.x, s.y); d < bd {
+					best, bd = k, d
+				}
+			}
+			g.owner[i] = int32(best)
+		}
+	}
+	return int(g.owner[y*g.W+x])
+}
 
 func (g *Geo) canonFine(X, Y int) (int, int) {
 	C := g.C
@@ -114,4 +152,17 @@ func (g *Geo) startDist(x, y int) int {
 		d = min(d, hexDist(x, y, s.x, s.y))
 	}
 	return d
+}
+
+// cellFilters are the node filters content is generated for: the canonical nodes (one pass, replicated) or, in free mode, one pass per player over his own nodes.
+func cellFilters(g *Geo) []func(x, y int) bool {
+	if !g.Free {
+		return []func(x, y int) bool{func(x, y int) bool { return g.isCanon(y*g.W + x) }}
+	}
+	var out []func(x, y int) bool
+	for k := range g.Starts {
+		k := k
+		out = append(out, func(x, y int) bool { return g.ownerOf(x, y) == k })
+	}
+	return out
 }

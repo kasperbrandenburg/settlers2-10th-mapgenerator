@@ -55,104 +55,124 @@ func pickAnimals(cfg *Config, g *Geo, pat []uint32, coastal, water []bool, depos
 			}
 		}
 	}
-	var cand0, cand []pt // group centres do not avoid trees (they would move with every tree); group members need a free node
-	for i := 0; i < g.N; i++ {
-		x, y := i%g.W, i/g.W
-		if !g.isCanon(i) || g.inZone(i) || pclass(pat[i]) != "Meadow" || coastal[i] || water[i] || g.startDist(x, y) < 6 {
-			continue
-		}
-		cand0 = append(cand0, pt{x, y})
-		if _, d := deposits[i]; !d {
-			cand = append(cand, pt{x, y})
-		}
-	}
 	type keyed struct {
-		k uint64
-		p pt
+		k, k2 uint64
+		p     pt
 	}
-	sorted := func(seedOff uint64) []keyed {
-		o := make([]keyed, len(cand0))
-		for i, p := range cand0 {
+	var out []format.Animal
+	used := map[int]bool{}
+	for _, flt := range cellFilters(g) { // one pass for the canonical nodes, or one pass per player (free mode)
+		var cand0, cand []pt // group centres do not avoid trees (they would move with every tree); group members need a free node
+		for i := 0; i < g.N; i++ {
+			x, y := i%g.W, i/g.W
+			if !flt(x, y) || g.inZone(i) || pclass(pat[i]) != "Meadow" || coastal[i] || water[i] || g.startDist(x, y) < 6 {
+				continue
+			}
+			cand0 = append(cand0, pt{x, y})
+			if _, d := deposits[i]; !d {
+				cand = append(cand, pt{x, y})
+			}
+		}
+		sortKeyed := func(o []keyed) {
+			sort.Slice(o, func(a, b int) bool {
+				if o[a].k != o[b].k {
+					return o[a].k < o[b].k
+				}
+				if o[a].k2 != o[b].k2 {
+					return o[a].k2 < o[b].k2
+				}
+				if o[a].p.x != o[b].p.x {
+					return o[a].p.x < o[b].p.x
+				}
+				return o[a].p.y < o[b].p.y
+			})
+		}
+		treeKey := func(p pt, seedOff uint64) uint64 {
 			k := hsh(ss+seedOff, p.y*g.W+p.x, 0) % 1000
 			if !treed[p.y*g.W+p.x] {
 				k += 400
 			}
-			o[i] = keyed{k, p}
+			return k
 		}
-		sort.Slice(o, func(a, b int) bool {
-			if o[a].k != o[b].k {
-				return o[a].k < o[b].k
+		sorted := func(seedOff uint64) []keyed {
+			o := make([]keyed, len(cand0))
+			for i, p := range cand0 {
+				o[i] = keyed{treeKey(p, seedOff), 0, p}
 			}
-			if o[a].p.x != o[b].p.x {
-				return o[a].p.x < o[b].p.x
-			}
-			return o[a].p.y < o[b].p.y
-		})
-		return o
-	}
-	var blocked []pt
-	place := func(order []keyed, count, lo, hi int) []pt {
-		var got []pt
-		for _, o := range order {
-			if len(got) >= count {
-				break
-			}
-			sd := g.startDist(o.p.x, o.p.y)
-			if sd < lo || sd > hi {
-				continue
-			}
-			near := false
-			for _, q := range blocked {
-				if hexDist(o.p.x, o.p.y, q.x, q.y) < animalSep {
-					near = true
+			sortKeyed(o)
+			return o
+		}
+		var blocked []pt
+		place := func(order []keyed, count, lo, hi int) []pt {
+			var got []pt
+			for _, o := range order {
+				if len(got) >= count {
 					break
 				}
+				sd := g.startDist(o.p.x, o.p.y)
+				if sd < lo || sd > hi {
+					continue
+				}
+				near := false
+				for _, q := range blocked {
+					if hexDist(o.p.x, o.p.y, q.x, q.y) < animalSep {
+						near = true
+						break
+					}
+				}
+				if near {
+					continue
+				}
+				got = append(got, o.p)
+				blocked = append(blocked, g.rep(o.p.x, o.p.y)...)
 			}
-			if near {
-				continue
-			}
-			got = append(got, o.p)
-			blocked = append(blocked, g.images(o.p.x, o.p.y)...)
+			return got
 		}
-		return got
-	}
-	// nested: computed for the largest slider value, the slider takes a prefix
-	homeMax := max(animalMinHome, (4+100*20/100)*f/100)
-	hom := place(sorted(5), max(2, (homeMax+1)/2), 6, R)
-	xtr := place(sorted(7), max(2, homeMax*2/2), R+1, 1<<20)
-	centres := append(append([]pt{}, hom[:min(max(2, (home+1)/2), len(hom))]...), xtr[:min(max(2, extra/2), len(xtr))]...)
-	var out []format.Animal
-	used := map[int]bool{}
-	for _, c := range centres {
-		ci := c.y*g.W + c.x
-		sz := 1 + int(hsh(ss+11, ci, 0)%3)
-		typ := animalIDs["rabbit"]
-		if hsh(ss+17, ci, 0)%100 < 40 {
-			typ = animalIDs["deer"]
-		}
-		type hk struct {
-			h uint64
-			p pt
-		}
-		var mem []hk
-		for _, p := range cand {
-			if hexDist(p.x, p.y, c.x, c.y) <= 2 && !used[p.y*g.W+p.x] {
-				mem = append(mem, hk{hsh(ss+13, p.y*g.W+p.x, 0), p})
+		// nested: computed for the largest slider value, the slider takes a prefix
+		homeMax := max(animalMinHome, (4+100*20/100)*f/100)
+		var first []pt
+		if g.Free { // every player gets his nearest animals at the same distance
+			o := make([]keyed, len(cand0))
+			for i, p := range cand0 {
+				o[i] = keyed{uint64(abs(g.startDist(p.x, p.y) - 10)), treeKey(p, 5), p}
 			}
+			sortKeyed(o)
+			first = place(o, 1, 6, R)
 		}
-		sort.Slice(mem, func(a, b int) bool {
-			if mem[a].h != mem[b].h {
-				return mem[a].h < mem[b].h
+		hom := append(first, place(sorted(5), max(2, (homeMax+1)/2)-len(first), 6, R)...)
+		xtr := place(sorted(7), max(2, homeMax*2/2), R+1, 1<<20)
+		centres := append(append([]pt{}, hom[:min(max(2, (home+1)/2), len(hom))]...), xtr[:min(max(2, extra/2), len(xtr))]...)
+		for _, c := range centres {
+			ci := c.y*g.W + c.x
+			sz := 1 + int(hsh(ss+11, ci, 0)%3)
+			typ := animalIDs["rabbit"]
+			if hsh(ss+17, ci, 0)%100 < 40 {
+				typ = animalIDs["deer"]
 			}
-			if mem[a].p.x != mem[b].p.x {
-				return mem[a].p.x < mem[b].p.x
+			type hk struct {
+				h uint64
+				p pt
 			}
-			return mem[a].p.y < mem[b].p.y
-		})
-		for _, m := range mem[:min(sz, len(mem))] {
-			used[m.p.y*g.W+m.p.x] = true
-			for _, q := range g.orbit(m.p.x, m.p.y) {
-				out = append(out, format.Animal{Type: typ, X: q.x, Y: q.y, Random: int(hsh(ss+19, q.y*g.W+q.x, 0) % 100)})
+			var mem []hk
+			for _, p := range cand {
+				if hexDist(p.x, p.y, c.x, c.y) <= 2 && !used[p.y*g.W+p.x] {
+					mem = append(mem, hk{hsh(ss+13, p.y*g.W+p.x, 0), p})
+				}
+			}
+			sort.Slice(mem, func(a, b int) bool {
+				if mem[a].h != mem[b].h {
+					return mem[a].h < mem[b].h
+				}
+				if mem[a].p.x != mem[b].p.x {
+					return mem[a].p.x < mem[b].p.x
+				}
+				return mem[a].p.y < mem[b].p.y
+			})
+			for _, m := range mem[:min(sz, len(mem))] {
+				used[m.p.y*g.W+m.p.x] = true
+				for _, q := range g.orbit(m.p.x, m.p.y) {
+					out = append(out, format.Animal{Type: typ, X: q.x, Y: q.y, Random: int(hsh(ss+19, q.y*g.W+q.x, 0) % 100)})
+				}
 			}
 		}
 	}

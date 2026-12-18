@@ -22,3 +22,5 @@ New decision → next number, add it to this table.
 | [0015](0015-rock-clumps.md) | Rocks as symmetric clumps (home budget ≥ 10 within R, extra clumps beside mountains), stones before trees | 2026-12-05 | accepted |
 | [0016](0016-animals.md) | Animals: 244-byte records written and verified, symmetric groups beside forests, `animals` slider | 2026-12-05 | accepted |
 | [0017](0017-harbours-seafaring.md) | Harbours + Seafaring mode (**proposal**, awaits in-game tests) | 2026-12-05 | proposed |
+| [0018](0018-stable-generation.md) | Stable generation: per-stage hashed random streams, part re-rolls, nested sampling (algo v8) | 2026-12-10 | accepted |
+| [0019](0019-free-layout.md) | Free layout for 2-3 players: asymmetric land, free start positions, access-balanced fairness; Mirrored (exact) kept (algo v11) | 2026-12 | accepted |

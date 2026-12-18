@@ -169,7 +169,7 @@ func TestHarborsInEveryLayout(t *testing.T) {
 					}
 					st.withPads++
 					st.pads += len(r.Harbors)
-					if e := SymmetryErrors(r); e != 0 {
+					if e := SymmetryErrors(r); e != 0 && !r.G.Free {
 						t.Errorf("%s %dp %s seed %d: %d symmetry errors", layout, players, preset, seed, e)
 					}
 					g := r.G
@@ -202,6 +202,9 @@ func TestHarborsInEveryLayout(t *testing.T) {
 							t.Errorf("%s %dp seed %d: pad room %+v", layout, players, seed, r.Report.Sea)
 						}
 						for _, p := range r.Report.Players {
+							if r.G.Free { // free layout: a harbour option within reach for everyone (gated in the report), not identical ones
+								continue
+							}
 							if p.Harbors != r.Report.Players[0].Harbors || p.HarborNearest != r.Report.Players[0].HarborNearest {
 								t.Errorf("%s %dp seed %d: home harbour options differ", layout, players, seed)
 							}

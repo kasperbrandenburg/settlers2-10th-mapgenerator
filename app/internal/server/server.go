@@ -318,7 +318,7 @@ func (s *Server) info(w http.ResponseWriter, r *http.Request) {
 	if remote {
 		exportDir, defaultDir = "", "" // do not reveal the host's paths to remote clients
 	}
-	writeJSON(w, map[string]interface{}{"version": Version, "commit": Commit, "buildDate": BuildDate, "repo": RepoURL, "credit": Credit, "algo": gen.Algo, "sliders": gen.Sliders, "presets": gen.Presets, "layouts": gen.Layouts, "tolerances": gen.Tolerances, "families": fams,
+	writeJSON(w, map[string]interface{}{"version": Version, "commit": Commit, "buildDate": BuildDate, "repo": RepoURL, "credit": Credit, "algo": gen.Algo, "sliders": gen.Sliders, "presets": gen.Presets, "layouts": gen.Layouts, "tolerances": gen.Tolerances, "access": gen.AccessModel(), "families": fams,
 		"exportDir": exportDir, "defaultExportDir": defaultDir, "remote": remote, "lan": s.LAN, "sizes": []int{81, 101, 125, 151, 175, 201, 255}, "players": []int{2, 3, 4, 5, 6}, "minSize": gen.MinSize, "seaMinSize": gen.SeaMinSize, "os": runtime.GOOS})
 }
 
@@ -462,7 +462,8 @@ func (s *Server) nextFair(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	for k := 1; k <= 40; k++ {
+	deadline := time.Now().Add(25 * time.Second)
+	for k := 1; k <= 40 && time.Now().Before(deadline); k++ {
 		c := cfg
 		c.Seed = cfg.Seed + uint32(k)
 		c.Name = ""

@@ -1,0 +1,9 @@
+# 0019 Free layout with access-balanced fairness for 2 and 3 players (algorithm v11)
+
+Status: accepted 2026-12 (owner decisions on issue #28: "Right direction, but the land should be less full ...", balance rules "fine as proposed", river / archipelago / walls / lakes stay mirrored-only for 2-3 players).
+
+**Context.** 2- and 3-player maps were exact copies of themselves (ADR 0013: fairness by construction). The owner asked for land that does not look mirrored, start positions that need not be opposite, and resources that need not be identical, "equal opportunity, not equal outcome". A first attempt (symmetric terrain plus independent noise, budgets levelled to equal) was rejected.
+
+**Decision.** For 2-3 players on Ragged continent with Land shape = Free (default) generate asymmetric terrain, search the start positions on it, and balance an *access model* (path reach to every resource type, amounts within growing radii, weighted saturating value; ADR text in `docs/rules/free-layout.md`) with hard gates and a deterministic ore balancer; redraw the land until the gates pass. Land shape = Mirrored (exact) keeps every v10 map byte-identical; other layouts and 4-6 players are unchanged. New sliders: Land shape, Start distance, Resource variety; the Water slider sets the land share.
+
+**Consequences.** Algorithm v11 (never released before): maps of Ragged continent for 2/3 players change (use Land shape = Mirrored for the old ones). Python oracle and Go are byte-identical (integer arithmetic, floor division, hash priorities); goldens pin both modes. The report has a new access section and balance score; the gate is "balanced", not "identical". 3-player maps are rejected more often than 2-player maps. The ore totals are what the mountains offer; mountain size/count is issue #29.

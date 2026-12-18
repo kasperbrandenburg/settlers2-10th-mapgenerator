@@ -252,7 +252,7 @@ func buildPatterns(cfg *Config, g *Geo, elev []int32, water, coastal []bool) []u
 	for y := 0; y < g.H; y++ {
 		for x := 0; x < g.W; x++ {
 			i := y*g.W + x
-			ci := int(g.canon[i])
+			ci := g.canonIdx(x, y)
 			X, Y := fineOf(ci%g.W, ci/g.W)
 			z := nodeZ(elev, g.EW, x, y)
 			switch {

@@ -28,14 +28,14 @@ import s2m_format  # noqa: E402
 import s2m_preview  # noqa: E402
 from s2m_catalog import PATTERN_CLASS  # noqa: E402
 
-ALGO = "v10"
+ALGO = "v11"
 MIN_SIZE = {3: 101, 5: 125, 6: 125}   # rotational layouts need room for the starts
 M64 = (1 << 64) - 1
 SEA_LEVEL = -100
 
 SLIDER_DEFAULTS = dict(water=45, ruggedness=50, mountains=50, mountain_size=50, ore=50, ore_central=0, stones=40, trees=50, forest_clumping=60,
                        tree_barrier=0, fish=50, doodads=50, start_clear=50, coast=50, channels=40, fords=40, lakes=50, islands=50, ore_variety=0, ore_mixing=0, animals=50,
-                       island_size=50, sea_width=50, harbors=50, harbor_dist=40)
+                       island_size=50, sea_width=50, harbors=50, harbor_dist=40, land_shape=100, start_dist=50, res_variety=50)
 LAYOUTS = ("classic", "ragged", "river", "archipelago", "lakes", "walls", "seafaring")
 SEA_MIN_SIZE = {2: 121, 4: 201}   # smallest size with room for neutral islands; only the reflection geometries (2, 4 players) so far
 PRESETS = {
@@ -96,7 +96,7 @@ def hsh(seed, a, b=0):
 
 
 STAGES = {"terrain": 1, "detail": 2, "blobs": 3, "patterns": 4, "ore": 5, "orenoise": 6, "fish": 7, "trees": 8, "treezone": 9, "treespecies": 10,
-          "stones": 11, "doodads": 12, "doodadzone": 13, "jitter": 14, "guid": 15, "meadow": 16, "rock": 17, "stonezone": 18, "animals": 19, "isles": 20, "harbors": 21, "isleres": 22}
+          "stones": 11, "doodads": 12, "doodadzone": 13, "jitter": 14, "guid": 15, "meadow": 16, "rock": 17, "stonezone": 18, "animals": 19, "isles": 20, "harbors": 21, "isleres": 22, "freeland": 23, "starts": 24, "balance": 25}
 
 
 def stage_seed(seed, stage):
@@ -104,7 +104,7 @@ def stage_seed(seed, stage):
 
 
 # Stable generation (ADR 0018): every stage draws from its own hashed stream; a "roll" per group re-rolls that group alone (0 = the plain seed)
-ROLL_GROUPS = {"land": ("terrain", "detail", "blobs", "patterns", "meadow", "rock"), "islands": ("isles", "isleres"), "harbors": ("harbors",), "ore": ("ore", "orenoise"),
+ROLL_GROUPS = {"land": ("terrain", "detail", "blobs", "patterns", "meadow", "rock", "freeland", "starts"), "islands": ("isles", "isleres"), "harbors": ("harbors",), "ore": ("ore", "orenoise", "balance"),
                "forest": ("trees", "treezone", "treespecies"), "stones": ("stones", "stonezone"), "animals": ("animals",),
                "decor": ("doodads", "doodadzone", "fish", "jitter")}
 STAGE_GROUP = {st: grp for grp, sts in ROLL_GROUPS.items() for st in sts}
@@ -112,6 +112,9 @@ STAGE_GROUP = {st: grp for grp, sts in ROLL_GROUPS.items() for st in sts}
 
 def sseed(cfg, stage):
     s = stage_seed(cfg["seed"], stage)
+    t = cfg.get("_try", 0)                       # varied land shape: the land stages are drawn again when a land does not meet the fairness tolerances
+    if t and STAGE_GROUP.get(stage) == "land":
+        s = mix64((s + t * 0xD1B54A32D192ED03) & M64)
     r = cfg.get("rolls", {}).get(STAGE_GROUP.get(stage, ""), 0)
     return s if not r else mix64((s + r * 0xA24BAED4963EE407) & M64)
 
@@ -224,15 +227,23 @@ class Geo:
         """Images under the group elements in the order of the players' starts."""
         return [(x, y), self.P(x, y)] if self.players == 2 else [(x, y), self.mx(x, y), self.my(x, y), self.P(x, y)]
 
-    def orbit(self, x, y):
+    free = False        # free layout (algorithm v11, docs/rules/free-layout.md): no node is a copy of another, the players' access is balanced instead
+
+    def sym_orbit(self, x, y):
         pts = {(x, y), self.P(x, y)}
         if self.players == 4:
             pts |= {self.mx(x, y), self.my(x, y)}
         return sorted((p for p in pts if 0 <= p[0] < self.W and 0 <= p[1] < self.H), key=lambda p: (p[1], p[0]))
 
+    def orbit(self, x, y):
+        return [(x, y)] if self.free else self.sym_orbit(x, y)
+
     def canon(self, x, y):
-        o = self.orbit(x, y)[0]
-        return o
+        return (x, y) if self.free else self.sym_orbit(x, y)[0]
+
+    def rep(self, x, y):
+        """Nodes that receive a copy of what is placed on (x, y): the symmetry images, or only the node itself in free mode."""
+        return [(x, y)] if self.free else self.images(x, y)
 
     def canon_fine(self, X, Y):
         C = self.C
@@ -297,6 +308,11 @@ class RotGeo:
         for y in range(size):
             for x in range(size):
                 self.canon_tab.append(self.orbit(x, y)[0])
+
+    free = False
+
+    def rep(self, x, y):
+        return self.images(x, y)
 
     def image(self, x, y, k):
         q, r = to_axial(x, y)
@@ -1141,7 +1157,8 @@ def pick_ore(cfg, g, pat, blobs, central):
     mixing = sl["ore_mixing"]
     var = sl["ore_variety"]
     wts = list(ORE_SHARE_WEIGHTS)
-    wts[2] = wts[2] * (100 - sl["ore_central"]) // 100
+    if not g.free:                               # the free layout has no central mountain: the balancer places the gold
+        wts[2] = wts[2] * (100 - sl["ore_central"]) // 100
     regions = [(b[4], b[5], b[6], False) for b in blobs]
     if central is not None:
         regions.append((g.W // 2, g.H // 2, central[6], True))
@@ -1178,7 +1195,7 @@ def pick_ore(cfg, g, pat, blobs, central):
             m = max(1, min(m, n // 12))
             if is_central:
                 m = 2 if n >= 36 else 1
-            shuffle = not is_central and var > 0 and m >= 2 and hsh(os_, 900 + key) % 100 < var and shuffle_ok(g, comp)
+            shuffle = not g.free and not is_central and var > 0 and m >= 2 and hsh(os_, 900 + key) % 100 < var and shuffle_ok(g, comp)
             part = ore_patch_partition(g, comp, m, ns, os_, shuffle, is_central)
             sizes = [part.count(i) for i in range(m)]
             classes.append((key, comp, part, sizes, is_central, shuffle))
@@ -1306,6 +1323,33 @@ def pick_fish(cfg, g, water):
     return res
 
 
+def ring_point(d, u):
+    """Axial offset of the u-th node (0 <= u < 6d) of the hex ring of radius d."""
+    q, r = DIRS6[4][0] * d, DIRS6[4][1] * d
+    for side in range(6):
+        for _ in range(d):
+            if u == 0:
+                return q, r
+            u -= 1
+            q, r = q + DIRS6[side][0], r + DIRS6[side][1]
+    return q, r
+
+
+def owner_of(g, x, y):
+    """Free mode: index of the player whose start is nearest to the node (ties: the lower number)."""
+    t = g.__dict__.get("owner_tab")
+    if t is None:
+        t = g.owner_tab = [min(range(len(g.starts)), key=lambda k: (hex_dist((i % g.W, i // g.W), g.starts[k]), k)) for i in range(g.N)]
+    return t[y * g.W + x]
+
+
+def cell_filters(g):
+    """The node filters content is generated for: the canonical nodes (one pass, replicated) or, in free mode, one pass per player over his own nodes."""
+    if not g.free:
+        return [lambda x, y: g.canon(x, y) == (x, y)]
+    return [(lambda k: lambda x, y: owner_of(g, x, y) == k)(k) for k in range(len(g.starts))]
+
+
 def start_dist(g, x, y):
     return min(hex_dist((x, y), s) for s in getattr(g, "sym_starts", g.starts))
 
@@ -1407,45 +1451,49 @@ def pick_stones(cfg, g, pat, elev, coastal):
     clear = min(clear_radius(sl) + 3, max(9, R // 2 + 1))
     rotlike = getattr(g, "rot", False) or getattr(g, "eis", False)
     rockd = rock_distance(g, pat, 4)
-    base = [(i % g.W, i // g.W) for i in range(g.N)
-            if g.canon(i % g.W, i // g.W) == (i % g.W, i // g.W) and pclass(pat[i]) == "Meadow" and not coastal[i] and i not in getattr(g, "harbor_zone", ())
-            and (dry_rot(g, g.water, i % g.W, i // g.W) if rotlike else dry(g, elev, i % g.W, i // g.W)) and start_dist(g, i % g.W, i // g.W) >= clear]
-    high = [p for p in base if node_z(elev, g.EW, p[0], p[1]) >= 1800]   # off the flat start plateau; the whole meadow is used only if that leaves too few
-    blocked = []
-
-    def place(order, count, lo, hi):
-        """Greedy in a fixed priority order; returns the centres in placement order (prefixes are nested: more count = the same centres plus new ones)."""
-        got = []
-        for key, (x, y) in order:
-            if len(got) >= count:
-                break
-            sd = start_dist(g, x, y)
-            if sd < lo or sd > hi or any(hex_dist((x, y), q) < STONE_SEP for q in blocked):
-                continue
-            got.append((x, y))
-            blocked.extend(g.images(x, y))
-        return got
-
-    # stable generation: the home and extra clumps are computed for the largest slider value and the slider only takes a prefix, so raising it adds clumps
-    # and never moves existing ones (the extra clumps never depend on how many home clumps are active)
-    nh_max = max(2, (max(STONE_MIN_HOME, (6 + 100 * 2 // 5) * f // 100) + 4) // 8)
-    nh = max(2, (home + 4) // 8)
-    hom = place(sorted((hsh(ss + 5, y * g.W + x), (x, y)) for x, y in high), nh_max, clear + 1, R - 2)
-    cand = high if len(hom) >= nh_max else base
-    if len(hom) < nh_max:
-        hom += place(sorted((hsh(ss + 5, y * g.W + x), (x, y)) for x, y in base), nh_max - len(hom), clear + 1, R - 2)
-    if len(hom) < nh_max:
-        hom += place(sorted((hsh(ss + 5, y * g.W + x), (x, y)) for x, y in base), nh_max - len(hom), clear + 1, R + 3)
-    xtr_max = max(2, (max(STONE_MIN_HOME, (6 + 100 * 2 // 5) * f // 100) * 18 // 10 + 4) // 8)
-    xtr = place(sorted((hsh(ss + 7, y * g.W + x) % 1000 + (0 if rockd[y * g.W + x] <= 4 else 500), (x, y)) for x, y in cand), xtr_max, R - 1, 1 << 20)
-    centres = hom[:nh] + xtr[:max(2, (extra + 4) // 8)]
     out = {}
-    for cx, cy in centres:
-        sz = 5 + hsh(ss + 11, cy * g.W + cx) % 7
-        mem = sorted((hsh(ss + 13, y * g.W + x), (x, y)) for x, y in cand if hex_dist((x, y), (cx, cy)) <= 3 and y * g.W + x not in out)
-        for _, (x, y) in mem[:sz]:
-            i = y * g.W + x
-            out[i] = fam["stones"][hsh(ss + 3, i) % len(fam["stones"])]
+    for flt in cell_filters(g):                  # one pass for the canonical nodes, or one pass per player (free mode)
+        base = [(i % g.W, i // g.W) for i in range(g.N)
+                if flt(i % g.W, i // g.W) and pclass(pat[i]) == "Meadow" and not coastal[i] and i not in getattr(g, "harbor_zone", ())
+                and (dry_rot(g, g.water, i % g.W, i // g.W) if rotlike else dry(g, elev, i % g.W, i // g.W)) and start_dist(g, i % g.W, i // g.W) >= clear]
+        high = [p for p in base if node_z(elev, g.EW, p[0], p[1]) >= 1800]   # off the flat start plateau; the whole meadow is used only if that leaves too few
+        blocked = []
+
+        def place(order, count, lo, hi):
+            """Greedy in a fixed priority order; returns the centres in placement order (prefixes are nested: more count = the same centres plus new ones)."""
+            got = []
+            for key, (x, y) in order:
+                if len(got) >= count:
+                    break
+                sd = start_dist(g, x, y)
+                if sd < lo or sd > hi or any(hex_dist((x, y), q) < STONE_SEP for q in blocked):
+                    continue
+                got.append((x, y))
+                blocked.extend(g.rep(x, y))
+            return got
+
+        # stable generation: the home and extra clumps are computed for the largest slider value and the slider only takes a prefix, so raising it adds clumps
+        # and never moves existing ones (the extra clumps never depend on how many home clumps are active)
+        nh_max = max(2, (max(STONE_MIN_HOME, (6 + 100 * 2 // 5) * f // 100) + 4) // 8)
+        nh = max(2, (home + 4) // 8)
+        first = []
+        if g.free:                               # every player gets his nearest rocks at the same distance (the first clump is chosen by its distance to the start)
+            first = place(sorted(((abs(start_dist(g, x, y) - (clear + 4)), hsh(ss + 5, y * g.W + x)), (x, y)) for x, y in high), 1, clear + 1, R - 2)
+        hom = first + place(sorted((hsh(ss + 5, y * g.W + x), (x, y)) for x, y in high), nh_max - len(first), clear + 1, R - 2)
+        cand = high if len(hom) >= nh_max else base
+        if len(hom) < nh_max:
+            hom += place(sorted((hsh(ss + 5, y * g.W + x), (x, y)) for x, y in base), nh_max - len(hom), clear + 1, R - 2)
+        if len(hom) < nh_max:
+            hom += place(sorted((hsh(ss + 5, y * g.W + x), (x, y)) for x, y in base), nh_max - len(hom), clear + 1, R + 3)
+        xtr_max = max(2, (max(STONE_MIN_HOME, (6 + 100 * 2 // 5) * f // 100) * 18 // 10 + 4) // 8)
+        xtr = place(sorted((hsh(ss + 7, y * g.W + x) % 1000 + (0 if rockd[y * g.W + x] <= 4 else 500), (x, y)) for x, y in cand), xtr_max, R - 1, 1 << 20)
+        centres = hom[:nh] + xtr[:max(2, (extra + 4) // 8)]
+        for cx, cy in centres:
+            sz = 5 + hsh(ss + 11, cy * g.W + cx) % 7
+            mem = sorted((hsh(ss + 13, y * g.W + x), (x, y)) for x, y in cand if hex_dist((x, y), (cx, cy)) <= 3 and y * g.W + x not in out)
+            for _, (x, y) in mem[:sz]:
+                i = y * g.W + x
+                out[i] = fam["stones"][hsh(ss + 3, i) % len(fam["stones"])]
     return out
 
 
@@ -1477,39 +1525,43 @@ def pick_animals(cfg, g, pat, coastal, deposits, elev):
             for dx in range(-3, 4):
                 if 0 <= x + dx < g.W and 0 <= y + dy < g.H:
                     treed.add((y + dy) * g.W + x + dx)
-    cand0 = [(i % g.W, i // g.W) for i in range(g.N)
-             if g.canon(i % g.W, i // g.W) == (i % g.W, i // g.W) and pclass(pat[i]) == "Meadow" and not coastal[i] and not g.water[i]
-             and i not in getattr(g, "harbor_zone", ()) and start_dist(g, i % g.W, i // g.W) >= 6]
-    cand = [p for p in cand0 if p[1] * g.W + p[0] not in deposits]   # members need a free node; group centres do not (they would move with every tree)
-    blocked = []
-
-    def place(order, count, lo, hi):
-        got = []
-        for key, (x, y) in order:
-            if len(got) >= count:
-                break
-            sd = start_dist(g, x, y)
-            if sd < lo or sd > hi or any(hex_dist((x, y), q) < ANIMAL_SEP for q in blocked):
-                continue
-            got.append((x, y))
-            blocked.extend(g.images(x, y))
-        return got
-
-    # nested: computed for the largest slider value, the slider takes a prefix (raising it adds groups, nothing moves)
-    home_max = max(ANIMAL_MIN_HOME, (4 + 100 * 20 // 100) * f // 100)
-    hom = place(sorted((hsh(ss + 5, y * g.W + x) % 1000 + (0 if y * g.W + x in treed else 400), (x, y)) for x, y in cand0), max(2, (home_max + 1) // 2), 6, R)
-    xtr = place(sorted((hsh(ss + 7, y * g.W + x) % 1000 + (0 if y * g.W + x in treed else 400), (x, y)) for x, y in cand0), max(2, home_max * 2 // 2), R + 1, 1 << 20)
-    centres = hom[:max(2, (home + 1) // 2)] + xtr[:max(2, extra // 2)]
     out, used = [], set()
-    for cx, cy in centres:
-        ci = cy * g.W + cx
-        sz = 1 + hsh(ss + 11, ci) % 3
-        typ = ANIMAL_IDS["deer"] if hsh(ss + 17, ci) % 100 < 40 else ANIMAL_IDS["rabbit"]
-        mem = sorted((hsh(ss + 13, y * g.W + x), (x, y)) for x, y in cand if hex_dist((x, y), (cx, cy)) <= 2 and y * g.W + x not in used)
-        for _, (x, y) in mem[:sz]:
-            used.add(y * g.W + x)
-            for a, b in g.orbit(x, y):
-                out.append((typ, a, b, hsh(ss + 19, b * g.W + a) % 100))
+    for flt in cell_filters(g):                  # one pass for the canonical nodes, or one pass per player (free mode)
+        cand0 = [(i % g.W, i // g.W) for i in range(g.N)
+                 if flt(i % g.W, i // g.W) and pclass(pat[i]) == "Meadow" and not coastal[i] and not g.water[i]
+                 and i not in getattr(g, "harbor_zone", ()) and start_dist(g, i % g.W, i // g.W) >= 6]
+        cand = [p for p in cand0 if p[1] * g.W + p[0] not in deposits]   # members need a free node; group centres do not (they would move with every tree)
+        blocked = []
+
+        def place(order, count, lo, hi):
+            got = []
+            for key, (x, y) in order:
+                if len(got) >= count:
+                    break
+                sd = start_dist(g, x, y)
+                if sd < lo or sd > hi or any(hex_dist((x, y), q) < ANIMAL_SEP for q in blocked):
+                    continue
+                got.append((x, y))
+                blocked.extend(g.rep(x, y))
+            return got
+
+        # nested: computed for the largest slider value, the slider takes a prefix (raising it adds groups, nothing moves)
+        home_max = max(ANIMAL_MIN_HOME, (4 + 100 * 20 // 100) * f // 100)
+        first = []
+        if g.free:                               # every player gets his nearest animals at the same distance
+            first = place(sorted(((abs(start_dist(g, x, y) - 10), hsh(ss + 5, y * g.W + x) % 1000 + (0 if y * g.W + x in treed else 400)), (x, y)) for x, y in cand0), 1, 6, R)
+        hom = first + place(sorted((hsh(ss + 5, y * g.W + x) % 1000 + (0 if y * g.W + x in treed else 400), (x, y)) for x, y in cand0), max(2, (home_max + 1) // 2) - len(first), 6, R)
+        xtr = place(sorted((hsh(ss + 7, y * g.W + x) % 1000 + (0 if y * g.W + x in treed else 400), (x, y)) for x, y in cand0), max(2, home_max * 2 // 2), R + 1, 1 << 20)
+        centres = hom[:max(2, (home + 1) // 2)] + xtr[:max(2, extra // 2)]
+        for cx, cy in centres:
+            ci = cy * g.W + cx
+            sz = 1 + hsh(ss + 11, ci) % 3
+            typ = ANIMAL_IDS["deer"] if hsh(ss + 17, ci) % 100 < 40 else ANIMAL_IDS["rabbit"]
+            mem = sorted((hsh(ss + 13, y * g.W + x), (x, y)) for x, y in cand if hex_dist((x, y), (cx, cy)) <= 2 and y * g.W + x not in used)
+            for _, (x, y) in mem[:sz]:
+                used.add(y * g.W + x)
+                for a, b in g.orbit(x, y):
+                    out.append((typ, a, b, hsh(ss + 19, b * g.W + a) % 100))
     return sorted(out, key=lambda t: (t[2], t[1], t[0]))
 
 
@@ -1581,11 +1633,13 @@ def fairness_report(r):
     W = g.W
     rot = getattr(g, "rot", False)
     cells = g.sym_starts if rot else g.starts
-    centre = [(g.cx, g.cy)] if rot else blob_images(g, (W - 1) // 2, (W - 1) // 2)
+    centre = [(g.cx, g.cy)] if rot else [(W // 2, W // 2)] if g.free else blob_images(g, (W - 1) // 2, (W - 1) // 2)
     names = {GOODS[k]: k for k in GOODS}
     m = FM.metrics(W, g.H, g.starts, cells, r.water, [bool(v & 1) for v in r.grid], r.sites, set(r.trees), set(r.stones),
                    {i: names[t] for i, t in r.res.items()}, FM.radius_for(W, g.starts), centre,
                    [bool(v >> 9 & 1) and not v >> 7 & 1 and not v >> 10 & 1 for v in r.grid], [(x, y) for _, x, y, _ in r.animals])
+    if g.free:
+        return free_report(r, m)
     variety = cfg["sliders"].get("ore_variety", 0) > 0
     problems = []
     for key in FM.MAIN_KEYS + ("path", "animals"):
@@ -1633,6 +1687,8 @@ def fairness_report(r):
         problems += sp_problems
     m["problems"] = problems
     m["fair"] = not problems
+    m["free"] = False
+    m["mirror"] = mirror_similarity(r)
     return m
 
 
@@ -1934,13 +1990,32 @@ def pick_harbors(cfg, g, pat, water, coastal, elev):
                 got.append((x, y))
                 bl += g.orbit(x, y)
         return got, bl
-    home_all, bl = greedy(home_order, 3, [], HARBOR_SEP)
     n_extra = lambda v: (v * g.W) // (HARBOR_EXTRA_DIV * 125)           # extra coast spots per player: 1 at the default slider on 125x125, more on bigger maps (shipped: 2-60 per map)
-    extra_all, _ = greedy(extra_order, n_extra(100), bl, HARBOR_EXTRA_SEP)
-    for x, y in home_all[:want]:
-        place(x, y, "home")
-    for x, y in extra_all[:n_extra(sl["harbors"])]:
-        place(x, y, "coast")
+    if g.free:
+        # every player picks his own home spots by the same rule (distance `harbor_dist` from his start); all players get the same number (the smallest available)
+        pool = [[(start_dist(g, x, y), hsh(ss, y * g.W + x), x, y) for x, y in cands if mass.get(y * g.W + x) in start_mass and owner_of(g, x, y) == k
+                 and start_dist(g, x, y) <= 25] for k in range(len(g.starts))]
+        # the distance every player's nearest home spot is aimed at: the one that all players can reach most closely (ties: nearest to harbor_dist)
+        tgt = min(range(8, 26), key=lambda T: (max(min([abs(c[0] - T) for c in pl] or [99]) for pl in pool), abs(T - D)))
+        homes_by, bl = [], []
+        for k in range(len(g.starts)):
+            got, bl = greedy(sorted((abs(c[0] - tgt), c[1], c[2], c[3]) for c in pool[k]), 3, bl, HARBOR_SEP)
+            homes_by.append(got)
+        n_home = min(want, min(len(h) for h in homes_by))
+        for got in homes_by:
+            for x, y in got[:n_home]:
+                place(x, y, "home")
+        for k in range(len(g.starts)):
+            got, bl = greedy([t for t in extra_order if owner_of(g, t[-2], t[-1]) == k], n_extra(100), bl, HARBOR_EXTRA_SEP)
+            for x, y in got[:n_extra(sl["harbors"])]:
+                place(x, y, "coast")
+    else:
+        home_all, bl = greedy(home_order, 3, [], HARBOR_SEP)
+        extra_all, _ = greedy(extra_order, n_extra(100), bl, HARBOR_EXTRA_SEP)
+        for x, y in home_all[:want]:
+            place(x, y, "home")
+        for x, y in extra_all[:n_extra(sl["harbors"])]:
+            place(x, y, "coast")
     homes = [(s["x"], s["y"]) for s in spots]
     isl_order = sorted((k for k in range(len(land_comps)) if k not in start_mass), key=lambda k: (-len(land_comps[k]), land_comps[k][0]))
     for k in isl_order:
@@ -2073,14 +2148,591 @@ def sea_report(r):
 
 
 # --- driver ---------------------------------------------------------------------------------------------------------------------------------
+# --- free layout (algorithm v11, docs/rules/free-layout.md) -----------------------------------------------------------------------------------
+# 2 and 3 players on the generic "ragged" terrain with Land shape > 0: asymmetric land, start positions searched on it, and a deterministic balancer that
+# evens out what every player can REACH (access model) instead of copying the land. All integer / hash based, so Python = Go.
+FREE_TRIES = 48
+FREE_MARGIN = 2
+LOBE = (45, 95)                  # size of the land lobes in per cent of half the map
+ITEM_TYPES = ("coal", "iron", "gold", "granite", "rocks", "fish", "animals", "trees")
+ORES = ("coal", "iron", "gold", "granite")
+ORE_GOOD = {"coal": "coal", "iron": "iron", "gold": "gold", "granite": "stone"}
+# value model: weight of a type, and the amount (within VALUE_RADIUS path nodes, contested patches count half) at which half of its value is reached
+ACC_WEIGHT = {"coal": 2, "iron": 2, "gold": 3, "granite": 1, "rocks": 1, "fish": 1, "animals": 1, "trees": 1}
+ACC_HALF = {"coal": 25, "iron": 15, "gold": 14, "granite": 10, "rocks": 14, "fish": 25, "animals": 8, "trees": 60}
+# gate: every player must own (be at least as near as any opponent to) a patch of every type within this path distance
+ACC_MAXD = {"coal": 45, "iron": 45, "gold": 50, "granite": 50, "rocks": 32, "animals": 40, "fish": 45, "trees": 14, "coast": 40}
+ACC_RADII = (25, 40, 60)
+VALUE_RADIUS = 40
+CONTEST = 6                      # a patch is contested when an opponent reaches it within this many nodes of the owner
+INF = 10 ** 6
+FREE_PLATEAU_TOL = 6000          # thousandths of a per cent: large sites within 10 nodes of a start
+FREE_ROOM_TOL = 25000            # large sites within R of a start
+FREE_HARBOR_DIST = 45
+
+
+def free_applicable(cfg):
+    return cfg["players"] in (2, 3) and cfg["layout"] == "ragged" and cfg["sliders"].get("land_shape", 0) > 0
+
+
+def value_tol(cfg):
+    return 10 + cfg["sliders"]["res_variety"] * 12 // 100
+
+
+def spread(v):
+    """Imbalance of a metric over the players in thousandths of a per cent: (max - min) / max(max, 20)."""
+    return (max(v) - min(v)) * 100000 // max(max(v), 20)
+
+
+def fnoise(seed, x, y, cell):
+    X, Y = fine_of(x, y)
+    return fbm(seed, X, Y, cell * 4)
+
+
+class Land:
+    """The base shape of the land: a union of 2-3 off-centre, sheared, differently sized rounded squares (the noise then warps the coast)."""
+
+    def __init__(self, cfg, g):
+        W = g.W
+        self.ts = sseed(cfg, "freeland")
+        r = lambda k, lo, hi: lo + hsh(self.ts, 900 + k) % (hi - lo + 1)
+        self.cn = (W - 1) // 2
+        n = 2 + hsh(self.ts, 899) % 2
+        self.lobes = []
+        for j in range(n):
+            o = 10 * j
+            self.lobes.append((self.cn + r(o + 1, -W // 4, W // 4), self.cn + r(o + 2, -W // 4, W // 4), r(o + 3, LOBE[0], LOBE[1]), r(o + 4, LOBE[0], LOBE[1]), r(o + 5, -45, 45)))
+
+    def rn(self, x, y):
+        best = 1 << 30
+        for cx, cy, sx, sy, shear in self.lobes:
+            u = (x - cx) * 100 // sx
+            v = (y - cy) * 100 // sy
+            u += v * shear // 100
+            a, b = abs(u) * 1024 // self.cn, abs(v) * 1024 // self.cn
+            hi, lo = max(a, b), min(a, b)
+            best = min(best, hi + (3 * lo * lo) // (8 * max(1, hi)))
+        return best
+
+
+def land_field(cfg, g, land):
+    """The raw land value of every node (lobes warped by noise, bays, lakes) and the offset s0 that gives exactly the share of land asked for by the Water slider
+    (land = 70 - water / 2 per cent: a quantile of the field, so it never depends on the seed)."""
+    sl = cfg["sliders"]
+    W, H, M = g.W, g.H, FREE_MARGIN
+    NW, NH = W + 2 * M, H + 2 * M
+    ts = land.ts
+    A = 100 + 6 * sl["coast"] + 150
+    sr = [-(1 << 30)] * (NW * NH)
+    vals = []
+    for yy in range(M, NH - M):
+        y = yy - M
+        for xx in range(M, NW - M):
+            x = xx - M
+            rn = land.rn(x, y)
+            X, Y = fine_of(x, y)
+            edge = min(X, 4 * (W - 1) - X, Y, 4 * (H - 1) - Y)
+            w1 = fnoise(ts, x, y, 24) - 32768
+            w2 = fnoise(ts + 1, x, y, 9) - 32768
+            w0 = fnoise(ts + 6, x, y, 48) - 32768
+            w3 = fnoise(ts + 9, x, y, 70) - 32768
+            rnw = rn + (A * w1) // 32768 + (A * 3 // 4 * w0) // 32768 + (A // 3 * w2) // 32768 + (A * w3) // 32768
+            S = -rnw * 900 // 1024 - max(0, 48 - edge) * 30
+            bw = max(0, min(1024, (rn - 300) * 1024 // 300))
+            b = fnoise(ts + 2, x, y, 12) - 32768
+            if b > 20000:
+                S -= (b - 20000) * sl["coast"] // 60 * bw // 1024
+            if rn < 650 and fnoise(ts + 5, x, y, 8) > 61000 - sl["lakes"] * 120:
+                S -= 4096
+            sr[yy * NW + xx] = S
+            vals.append(S)
+    vals.sort(reverse=True)
+    target = 70 - sl["water"] // 2
+    s0 = -vals[target * len(vals) // 100]
+    return sr, s0, vals[0] + s0
+
+
+def free_field(cfg, g, lf, blobs, starts):
+    """The elevation of the free land (node grid with a margin, like the layout engine): land value, detail noise, mountain humps, flat start plateaus."""
+    sl = cfg["sliders"]
+    W, H, M = g.W, g.H, FREE_MARGIN
+    NW, NH = W + 2 * M, H + 2 * M
+    sr, s0, smax = lf
+    ds = sseed(cfg, "detail")
+    base = (4900 - 6 * sl["water"]) * 5 // 10
+    detail_amp = 600 + 24 * sl["ruggedness"]
+    images = [(to_axial(b[4], b[5]), b[2], b[3]) for b in blobs]
+    st = [to_axial(*s) for s in starts]
+    z = [-9000] * (NW * NH)
+    for yy in range(M, NH - M):
+        y = yy - M
+        for xx in range(M, NW - M):
+            x = xx - M
+            S = sr[yy * NW + xx] + s0
+            if S > 0:
+                S = S * 1000 // max(400, smax)       # the interior is as high as on a land-rich map, whatever the Water slider says
+            h = base * S // 1024
+            if h > 0:
+                h += detail_amp * (fnoise(ds, x, y, 14) - 32768) // 65536
+            q, r = to_axial(x, y)
+            mod = None
+            for (iq, ir), rad8, hgt in images:
+                d2e = 64 * eis(q - iq, r - ir)
+                R2 = rad8 * rad8
+                if d2e < R2:
+                    if mod is None:
+                        mod = 768 + 512 * fnoise(ds + 13, x, y, 5) // 65536
+                    tt = (R2 - d2e) * 1024 // R2
+                    f = ((tt * tt >> 10) * tt) >> 10
+                    h += hgt * f * mod // (1024 * 1024)
+            for sq, sr_ in st:
+                dd = isqrt(64 * eis(q - sq, r - sr_))
+                if dd < 112:
+                    tt = 1024 if dd < 60 else 1024 - (dd - 60) * 1024 // 52
+                    tt = (tt * tt * (3072 - 2 * tt)) >> 20
+                    h = (h * (1024 - tt) + 1500 * tt) // 1024
+            z[yy * NW + xx] = max(h, -9000)
+    return lift_nodes(limit_slope_nodes(z, NW, NH, M, LAYOUT_SLOPE), NW, NH, M, LAYOUT_SLOPE)
+
+
+def land_bfs(g, ok, src):
+    d = [-1] * g.N
+    d[src] = 0
+    cur = [src]
+    while cur:
+        nxt = []
+        for i in cur:
+            for x, y in hex_nbrs(g, i % g.W, i // g.W):
+                j = y * g.W + x
+                if d[j] < 0 and ok[j]:
+                    d[j] = d[i] + 1
+                    nxt.append(j)
+        cur = nxt
+    return d
+
+
+def pick_starts(cfg, g, zb):
+    """Start positions searched on the base land (before mountains): hash-ranked candidates with a dry flat disc round them, pairwise distance in the range of the
+    Start distance slider, connected by land and not much farther by land than in the air. None when no set fits."""
+    sl = cfg["sliders"]
+    ss = sseed(cfg, "starts")
+    W, N = g.W, g.N
+    NW = W + 2 * FREE_MARGIN
+    zn = lambda i: zb[(i // W + FREE_MARGIN) * NW + i % W + FREE_MARGIN]
+    good = [150 <= zn(i) <= 2800 for i in range(N)]
+    dist = dist_from(g, [i for i in range(N) if not good[i]], 12)
+    cand = [i for i in range(N) if dist[i] >= 9 and 12 <= i % W < W - 12 and 12 <= i // W < W - 12]
+    land = [zn(i) >= -50 for i in range(N)]
+    sd = sl["start_dist"]
+    dmin, dmax = (20 + 30 * sd // 100) * W // 125, (45 + 55 * sd // 100) * W // 125
+    n = g.players
+    for p1 in sorted(cand, key=lambda i: (hsh(ss, i), i))[:60]:
+        chosen, bfs = [p1], [land_bfs(g, land, p1)]
+        for k in range(1, n):
+            def ok(i):
+                for c, d in zip(chosen, bfs):
+                    h = hex_dist((i % W, i // W), (c % W, c // W))
+                    if not (dmin <= h <= dmax and 0 <= d[i] <= 2 * h + 12):
+                        return False
+                return True
+            opt = [i for i in cand if ok(i)]
+            if not opt:
+                break
+            p = min(opt, key=lambda i: (hsh(ss + k, i), i))
+            chosen.append(p)
+            bfs.append(land_bfs(g, land, p))
+        if len(chosen) == n:
+            return [(i % W, i // W) for i in chosen]
+    return None
+
+
+def free_blobs(cfg, g, zb, starts):
+    """Mountain chains: half of them lie 20-36 nodes from a start (every player gets some, at random angles), the rest anywhere on the inland; always on land
+    (>= 500 high before the mountains), spaced from each other and clear of the starts. Nobody owns them: ore types are assigned over all of them."""
+    sl = cfg["sliders"]
+    rng = Rng(sseed(cfg, "blobs"))
+    n = ((sl["mountains"] * 5 + rng.below(100)) // 100) * len(starts)
+    homes = n // 2
+    m2 = 14 * 14
+    W = g.W
+    out, chains, cid = [], [], 0
+    zat = lambda x, y: zb[(y + FREE_MARGIN) * (W + 2 * FREE_MARGIN) + x + FREE_MARGIN]
+    for j in range(n):
+        for _ in range(60):
+            rad10 = rng.range(50 + sl["mountain_size"] * 3 // 10, 80 + sl["mountain_size"] * 5 // 10)
+            clen, dk = 1 + rng.below(3), rng.below(6)
+            if j < homes:
+                d = rng.range(20, 36)
+                dq, dr = ring_point(d, rng.below(6 * d))
+                q0, r0 = to_axial(*starts[j % len(starts)])
+                q0, r0 = q0 + dq, r0 + dr
+            else:
+                q0, r0 = to_axial(rng.range(6, W - 7), rng.range(6, W - 7))
+            step = max(3, rad10 // 10)
+            added = 0
+            for k in range(clen):
+                aq, ar = q0 + DIRS6[dk][0] * step * k, r0 + DIRS6[dk][1] * step * k
+                x, y = from_axial(aq, ar)
+                if not (0 <= x < W and 0 <= y < W) or zat(x, y) < 500:
+                    break
+                if any(hex_dist((x, y), s) < rad10 * 16 // 10 // 8 + 8 for s in starts):
+                    break
+                if any(chains[i] != cid and eis(aq - o[7], ar - o[8]) < m2 for i, o in enumerate(out)):
+                    break
+                out.append((0, 0, rad10 * 16 // 10, 4800 + 40 * sl["mountain_size"], x, y, rad10, aq, ar))
+                chains.append(cid)
+                added += 1
+            if added:
+                cid += 1
+                break
+    return out
+
+
+def free_terrain(cfg):
+    """The terrain of one attempt: (g, blobs, elev) or None when no start positions fit."""
+    g = Geo(cfg["size"], 2)
+    g.free, g.eis, g.players = True, True, cfg["players"]
+    land = Land(cfg, g)
+    lf = land_field(cfg, g, land)
+    starts = pick_starts(cfg, g, free_field(cfg, g, lf, [], []))
+    if starts is None:
+        return None
+    g.starts = starts
+    g.__dict__.pop("owner_tab", None)
+    blobs = free_blobs(cfg, g, free_field(cfg, g, lf, [], []), starts)
+    z = free_field(cfg, g, lf, blobs, starts)
+    return g, blobs, nodes_to_fine(z, g, FREE_MARGIN, g.W + 2 * FREE_MARGIN)
+
+
+def terrain_problems(g, pat, water, coastal, elev):
+    """Early check of a free land before any content exists: equal start plateau, similar building land within R."""
+    sites = predict_sites(g, flags_for(g, pat, water, coastal, elev, {}), elev)
+    R = FM.radius_for(g.W, g.starts)
+    l12 = [sum(1 for p, v in sites.items() if v == "large" and hex_dist(s, p) <= 10) for s in g.starts]
+    lR = [sum(1 for p, v in sites.items() if v == "large" and hex_dist(s, p) <= R) for s in g.starts]
+    pr = []
+    if spread(l12) > FREE_PLATEAU_TOL or min(l12) < 25:
+        pr.append("start plateau")
+    if spread(lR) > FREE_ROOM_TOL:
+        pr.append("building land")
+    return pr
+
+
+def item_dist(g, d, i):
+    """Path distance of an item node: its own, or for fish (water) one more than the nearest land neighbour; INF when unreachable."""
+    if d[i] >= 0:
+        return d[i]
+    best = INF
+    for x, y in hex_nbrs(g, i % g.W, i // g.W):
+        j = y * g.W + x
+        if d[j] >= 0:
+            best = min(best, d[j] + 1)
+    return best
+
+
+def items_of(g, res, stones, trees, animals):
+    name = {v: k for k, v in GOODS.items()}
+    it = {t: [] for t in ITEM_TYPES}
+    for i in sorted(res):
+        n = name[res[i]]
+        if n == "stone":
+            it["granite"].append(i)
+        elif n in ("coal", "iron", "gold", "fish"):
+            it[n].append(i)
+    it["rocks"] = sorted(stones)
+    it["trees"] = sorted(trees)
+    it["animals"] = sorted({y * g.W + x for _, x, y, _ in animals})
+    return it
+
+
+def access(g, coastal, water, items, dists):
+    """Per player: the reach (path distance to the nearest patch of a type that is at least as near to him as to any opponent), the amounts within the path
+    radii, the contested patches and the value (0-1000) of what he can use: weighted, saturating sum over the types (patches within VALUE_RADIUS; a patch an
+    opponent reaches within CONTEST nodes of the owner counts half, one he reaches clearly first not at all)."""
+    n = len(dists)
+    out = [dict(reach={}, near={}, amt={}, eff2={}, contested={}) for _ in range(n)]
+    coast_nodes = [i for i in range(g.N) if coastal[i] and not water[i]]
+    for t, ids in list(items.items()) + [("coast", coast_nodes)]:
+        for o in out:
+            o["reach"][t] = INF
+            o["near"][t] = INF
+            o["amt"][t] = [0, 0, 0]
+            o["eff2"][t] = 0
+            o["contested"][t] = 0
+        for i in ids:
+            ds = [item_dist(g, dists[k], i) for k in range(n)]
+            for k in range(n):
+                dk = ds[k]
+                if dk >= INF:
+                    continue
+                oth = min([ds[j] for j in range(n) if j != k] or [INF])
+                o = out[k]
+                o["near"][t] = min(o["near"][t], dk)
+                if dk <= oth:
+                    o["reach"][t] = min(o["reach"][t], dk)
+                for ri, R in enumerate(ACC_RADII):
+                    if dk <= R:
+                        o["amt"][t][ri] += 1
+                if dk <= VALUE_RADIUS and t != "coast":
+                    share = 2 if dk + CONTEST <= oth else (1 if dk - CONTEST < oth else 0)
+                    o["eff2"][t] += share
+                    o["contested"][t] += share == 1
+    for o in out:
+        tot = 0
+        o["sat"] = {}
+        for t in ITEM_TYPES:
+            e = o["eff2"][t]
+            o["sat"][t] = e * 1000 // (e + 2 * ACC_HALF[t])
+            tot += ACC_WEIGHT[t] * o["sat"][t]
+        o["value"] = tot // sum(ACC_WEIGHT.values())
+    return out
+
+
+def access_problems(acc, tol):
+    """The hard gates of the access model: list of (kind, player, type) - 'missing' (a type is not owned within its distance) and 'value' (poorest, richest)."""
+    pr = []
+    for k, o in enumerate(acc):
+        for t in ORES + ("rocks", "trees", "coast"):
+            if o["reach"][t] > ACC_MAXD[t]:
+                pr.append(("missing", k, t))
+        if o["reach"]["animals"] > ACC_MAXD["animals"] and o["reach"]["fish"] > ACC_MAXD["fish"]:
+            pr.append(("missing", k, "animals"))
+    vals = [o["value"] for o in acc]
+    if (max(vals) - min(vals)) * 100 // max(1, max(vals)) > tol:
+        pr.append(("value", vals.index(min(vals)), vals.index(max(vals))))
+    return pr
+
+
+def ore_patches(g, res):
+    """Ore patches: hex-connected groups of ore nodes of one type -> list of (type, [node ids])."""
+    out = []
+    for t in ORES:
+        nodes = {i for i, v in res.items() if v == GOODS[ORE_GOOD[t]]}
+        for comp in node_components(g, nodes):
+            out.append((t, [y * g.W + x for x, y in comp]))
+    return out
+
+
+def balance_free(cfg, g, pat, water, coastal, res, stones, trees, animals, dists):
+    """The deterministic balancer of the access model: while a gate fails, retype a patch next to the player who lacks a type, start a patch on free rock nodes
+    in his reach, grow a patch of the poorer player's scarcest ore, or thin the richer player's most saturated ore (fixed hash priorities, ore only).
+    Returns (res, access, ok)."""
+    n = len(g.starts)
+    tol = value_tol(cfg)
+    hk = hsh(sseed(cfg, "balance"), g.W)
+    res = dict(res)
+    for _ in range(60):
+        acc = access(g, coastal, water, items_of(g, res, stones, trees, animals), dists)
+        pr = access_problems(acc, tol)
+        if not pr:
+            return res, acc, True
+        pats = ore_patches(g, res)
+        if pr[0][0] == "missing":
+            _, k, t = pr[0]
+            if t not in ORES:
+                return res, acc, False
+            cnt = {}
+            for pt, _ids in pats:
+                cnt[pt] = cnt.get(pt, 0) + 1
+            best = None
+            for pi, (pt, ids) in enumerate(pats):
+                if pt == t or cnt[pt] < 2:
+                    continue
+                dk = min([dists[k][i] for i in ids if dists[k][i] >= 0] or [INF])
+                dother = min([dists[j][i] for j in range(n) if j != k for i in ids if dists[j][i] >= 0] or [INF])
+                if dk <= ACC_MAXD[t] - 3 and dk <= dother and (best is None or (dk, pi) < best[:2]):
+                    best = (dk, pi, ids)
+            if best is not None:
+                for i in best[2]:
+                    res[i] = GOODS[ORE_GOOD[t]]
+                continue
+            seeds = [i for i in range(g.N) if i not in res and pclass(pat[i]) == "Rock" and not water[i] and 0 <= dists[k][i] <= ACC_MAXD[t] - 3
+                     and all(not (0 <= dists[j][i] < dists[k][i]) for j in range(n) if j != k)]
+            if not seeds:
+                return res, acc, False
+            start = min(seeds, key=lambda i: (dists[k][i], i))
+            patch, frontier = [start], [start]
+            while frontier and len(patch) < 14:
+                nxt = []
+                for i in frontier:
+                    for x, y in sorted(hex_nbrs(g, i % g.W, i // g.W), key=lambda q: (hsh(hk + 2, q[1] * g.W + q[0]), q[1] * g.W + q[0])):
+                        j = y * g.W + x
+                        if j not in res and j not in patch and pclass(pat[j]) == "Rock" and not water[j] and len(patch) < 14:
+                            patch.append(j)
+                            nxt.append(j)
+                frontier = nxt
+            for i in patch:
+                res[i] = GOODS[ORE_GOOD[t]]
+            continue
+        _, p, r = pr[0]
+        sat = acc[p]["sat"]
+        grown = False
+        for t in sorted(ORES, key=lambda t: (sat[t], ORES.index(t))):
+            for pt, ids in pats:
+                if pt != t:
+                    continue
+                dp = min([dists[p][i] for i in ids if dists[p][i] >= 0] or [INF])
+                dr = min([dists[r][i] for i in ids if dists[r][i] >= 0] or [INF])
+                if dp > VALUE_RADIUS - 6 or dp + CONTEST > dr:
+                    continue
+                cand = set()
+                for i in ids:
+                    for x, y in hex_nbrs(g, i % g.W, i // g.W):
+                        j = y * g.W + x
+                        if j not in res and pclass(pat[j]) == "Rock" and not water[j] and 0 <= dists[p][j] <= VALUE_RADIUS:
+                            cand.add(j)
+                if cand:
+                    for j in sorted(cand, key=lambda j: (hsh(hk, j), j))[:10]:
+                        res[j] = GOODS[ORE_GOOD[t]]
+                    grown = True
+                    break
+            if grown:
+                break
+        if grown:
+            continue
+        sat_r = acc[r]["sat"]
+        t = max(ORES, key=lambda t: (sat_r[t], ORES.index(t)))
+        ids = [i for pt, pids in pats if pt == t for i in pids if 0 <= dists[r][i] <= VALUE_RADIUS
+               and dists[r][i] + CONTEST <= min(dists[j][i] if dists[j][i] >= 0 else INF for j in range(n) if j != r)]
+        if len(ids) <= 6:
+            return res, acc, False
+        keep = min(ids, key=lambda i: (dists[r][i], i))
+        for i in sorted((i for i in ids if i != keep), key=lambda i: (-hsh(hk + 1, i), i))[:6]:
+            del res[i]
+    acc = access(g, coastal, water, items_of(g, res, stones, trees, animals), dists)
+    return res, acc, not access_problems(acc, tol)
+
+
+def passable_nodes(g, water, grid):
+    return [not water[i] and not grid[i] & 1 for i in range(g.N)]
+
+
+def free_report(r, m):
+    """Gate of the free layout on the finished map: start room and reach as for every layout, plus the access model (what every player can use)."""
+    g, cfg = r.g, r.cfg
+    W = g.W
+    acc, dists = r.access
+    problems = []
+    if min(p["buildable"] for p in m["players"]) < HOME_SITES_MIN:
+        problems.append(f"a start has fewer than {HOME_SITES_MIN} large/medium building sites within {m['radius']} nodes: {[p['buildable'] for p in m['players']]}")
+    if cfg["sliders"]["stones"] > 0 and min(p["stones"] for p in m["players"]) < STONE_MIN_GATE:
+        problems.append(f"a start has fewer than {STONE_MIN_GATE} rocks (stone deposits) within {m['radius']} nodes: {[p['stones'] for p in m['players']]}")
+    if cfg["sliders"]["animals"] > 0 and min(p["animals"] for p in m["players"]) < ANIMAL_MIN_GATE:
+        problems.append(f"a start has fewer than {ANIMAL_MIN_GATE} animals within {m['radius']} nodes: {[p['animals'] for p in m['players']]}")
+    if any(p["path"] < 0 for p in m["players"]):
+        problems.append("a start cannot reach its nearest opponent by land")
+    elif min(p["bottleneck"] for p in m["players"]) < MIN_BOTTLENECK:
+        problems.append(f"passage to the nearest opponent narrower than {MIN_BOTTLENECK} nodes")
+    for p in m["players"]:
+        sx, sy = p["start"]
+        p["continent"] = r.ids[sy * W + sx]
+        p["start_site"] = r.sites.get((sx, sy))
+        if p["start_site"] != "large":
+            problems.append(f"P{p['player']} start is not a large site")
+    if len({p["continent"] for p in m["players"]}) != 1:
+        problems.append("starts are not on one continent")
+    l12 = [sum(1 for q, v in r.sites.items() if v == "large" and hex_dist(s, q) <= 10) for s in g.starts]
+    if spread(l12) > FREE_PLATEAU_TOL:
+        problems.append(f"start plateau differs: large sites within 10 nodes {l12}")
+    if spread([p["large"] for p in m["players"]]) > FREE_ROOM_TOL:
+        problems.append(f"large building sites within {m['radius']} nodes differ: {[p['large'] for p in m['players']]}")
+    for kind, a, b in access_problems(acc, value_tol(cfg)):
+        if kind == "missing":
+            problems.append(f"P{a + 1} cannot reach {b} within {ACC_MAXD[b if b in ACC_MAXD else 'coast']} nodes")
+        else:
+            problems.append(f"resource value differs by more than {value_tol(cfg)} % (P{a + 1} {acc[a]['value'] // 10} vs P{b + 1} {acc[b]['value'] // 10})")
+    if r.harbors:
+        homes = [sp for sp in r.harbors if sp["kind"] == "home"]
+        for k, p in enumerate(m["players"]):
+            ds = sorted(item_dist(g, dists[k], sp["y"] * W + sp["x"]) for sp in homes)
+            p["harbors"] = sum(1 for d in ds if d <= 25)
+            p["harbor_nearest"] = ds[0] if ds else -1
+            if homes and (not ds or ds[0] > FREE_HARBOR_DIST):
+                problems.append(f"P{k + 1} has no harbour spot within {FREE_HARBOR_DIST} nodes")
+        sp_problems, m["sea"] = sea_report(r)
+        problems += sp_problems
+    vals = [o["value"] for o in acc]
+    m["free"] = True
+    m["tolerance"] = value_tol(cfg)
+    m["balance_score"] = max(0, 100 - 2 * ((max(vals) - min(vals)) * 100 // max(1, max(vals))))
+    m["access"] = [dict(reach={t: (-1 if v >= INF else v) for t, v in o["reach"].items()}, near={t: (-1 if v >= INF else v) for t, v in o["near"].items()},
+                        amount=o["amt"], contested=o["contested"], sat=o["sat"], value=o["value"]) for o in acc]
+    m["problems"] = problems
+    m["fair"] = not problems
+    m["mirror"] = mirror_similarity(r)
+    return m
+
+
+def mirror_similarity(r):
+    """How much the map is a copy of itself under the symmetry of its player count (point reflection for 2 players, 120 degree rotation for 3), chance-corrected
+    (Cohen's kappa in per cent: 100 = a perfect copy, about 0 = unrelated): land = land / water, rock = mountain / no mountain; trees = per cent of the trees whose
+    image carries a tree."""
+    g = r.g
+    if g.players not in (2, 3):
+        return None
+    if g.players == 2:
+        imgs = [Geo(g.W, 2).P(i % g.W, i // g.W) for i in range(g.N)]
+    else:
+        gr = RotGeo(g.W, 3)
+        imgs = [gr.image(i % g.W, i // g.W, 2) for i in range(g.N)]
+
+    def kappa(flags):
+        a = b = n = 0
+        for i, (x, y) in enumerate(imgs):
+            if 0 <= x < g.W and 0 <= y < g.H:
+                f1, f2 = flags[i], flags[y * g.W + x]
+                n += 1
+                a += f1 == f2
+                b += f1
+        pe = (b * b + (n - b) * (n - b)) * 1000 // (n * n)
+        return round((a * 1000 // n - pe) * 100 / max(1, 1000 - pe), 1)
+    tr = list(r.trees)
+    hit = sum(1 for i in tr if 0 <= imgs[i][0] < g.W and 0 <= imgs[i][1] < g.H and (imgs[i][1] * g.W + imgs[i][0]) in r.trees)
+    return dict(land=kappa([not w for w in r.water]), rock=kappa([pclass(p) == "Rock" for p in r.pat]), trees=round(100.0 * hit / max(1, len(tr)), 1) if tr else 100.0)
+
+
 class Result:
     pass
 
 
 def generate(cfg, elev_hook=None):
-    """elev_hook(g, elev) -> elev is a research hook (tools/s2m_harbor_probe.py) applied to the finished elevation; None for the product."""
+    """The map for a config. Free layout (algorithm v11): the land is drawn up to FREE_TRIES times until its start rooms agree and the access gates pass; the first
+    attempt that passes wins, otherwise the attempt with the fewest problems (reported as unfair). elev_hook(g, elev) -> elev is a research hook
+    (tools/s2m_harbor_probe.py) applied to the finished elevation; None for the product."""
     cfg = resolve(cfg)
-    if cfg["layout"] != "classic":
+    if not free_applicable(cfg):
+        return generate_once(cfg, elev_hook)
+    best = None
+    for t in range(FREE_TRIES):
+        r = generate_once(dict(cfg, _try=t), elev_hook, early=True)
+        if r is None:
+            continue
+        r.report["attempt"] = t
+        if r.report["fair"]:
+            best = r
+            break
+        if best is None or len(r.report["problems"]) < len(best.report["problems"]):
+            best = r
+    t = FREE_TRIES
+    while best is None and t < FREE_TRIES + 40:      # no attempt passed the early check: take the first land that has start positions at all
+        best = generate_once(dict(cfg, _try=t), elev_hook)
+        t += 1
+    if best is None:
+        raise ValueError("no start positions fit on this land: try another seed or a larger map")
+    best.report.setdefault("attempt", t - 1)
+    best.cfg = cfg
+    return best
+
+
+def generate_once(cfg, elev_hook=None, early=False):
+    """One pass of the pipeline for a resolved config; with early=True a free land whose start rooms differ is rejected (None) before the content is generated."""
+    if free_applicable(cfg):
+        ft = free_terrain(cfg)
+        if ft is None:
+            return None
+        g, blobs, elev = ft
+        central = None
+    elif cfg["layout"] != "classic":
         g = RotGeo(cfg["size"], cfg["players"]) if cfg["players"] in (3, 5, 6) else Geo(cfg["size"], cfg["players"])
         ctx = LayoutCtx(cfg, g)
         blobs, central = make_blobs_layout(cfg, g, ctx)
@@ -2101,6 +2753,8 @@ def generate(cfg, elev_hook=None):
     coastal = derive_coastal(water, g)
     g.water = water
     pat = build_patterns(cfg, g, elev, water, coastal)
+    if early and g.free and terrain_problems(g, pat, water, coastal, elev):
+        return None
     harbors, harbor_report = pick_harbors(cfg, g, pat, water, coastal, elev)
     ore = pick_ore(cfg, g, pat, blobs, central)
     fish = pick_fish(cfg, g, water)
@@ -2117,6 +2771,10 @@ def generate(cfg, elev_hook=None):
     dood = vary_doodads(cfg, g, pick_doodads(cfg, g, pat, water, deposits))
     animals = pick_animals(cfg, g, pat, coastal, deposits, elev)
     grid = flags_for(g, pat, water, coastal, elev, deposits)
+    if g.free:                                   # the balancer evens out what the players can reach by moving ore only
+        ok = passable_nodes(g, water, grid)
+        dists = [land_bfs(g, ok, y * g.W + x) for x, y in g.starts]
+        res, acc, _ = balance_free(cfg, g, pat, water, coastal, res, stones, trees, animals, dists)
     ids, recs = build_continents(g, water, grid)
     for sp in harbors:
         ids[sp["y"] * g.W + sp["x"]]
@@ -2127,6 +2785,8 @@ def generate(cfg, elev_hook=None):
     r.doodads, r.grid, r.ids, r.recs, r.sites, r.blobs, r.central = dood, grid, ids, recs, sites, blobs, central
     r.animals = animals
     r.harbors, r.harbor_report = harbors, harbor_report
+    if g.free:
+        r.access = (acc, dists)
     r.report = fairness_report(r)
     return r
 
