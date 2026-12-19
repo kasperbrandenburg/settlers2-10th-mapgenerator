@@ -10,7 +10,7 @@ import (
 const (
 	seaLevel = -100
 	// Algo is the algorithm id; golden hashes are per algo.
-	Algo = "v11"
+	Algo = "v12"
 )
 
 func fdiv(a, b int) int {

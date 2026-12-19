@@ -102,6 +102,7 @@ func generateOnce(cfg Config, early bool) *Result {
 		lc := newLayoutCtx(&cfg, g)
 		blobs, central = makeBlobsLayout(&cfg, g, lc)
 		elev = buildElevationLayout(&cfg, g, lc, blobs, central)
+		blobs = append(blobs, lc.islandBlobs...)
 	} else if g.Rot {
 		blobs, central = makeBlobsRot(&cfg, g)
 		elev = buildElevationRot(&cfg, g, blobs, central)

@@ -326,15 +326,17 @@ type HarborSpot struct {
 
 // IslandInfo describes one neutral land mass for the report (outcomes are reported, never gated).
 type IslandInfo struct {
-	Mass           int  `json:"mass"`
-	Nodes          int  `json:"nodes"`
-	Buildable      int  `json:"buildable"`
-	ResourceIsland bool `json:"resource_island"`
-	Need           int  `json:"need"`
-	Spots          int  `json:"spots"`
-	Trees          int  `json:"trees"`
-	Stones         int  `json:"stones"`
-	Animals        int  `json:"animals"`
+	Mass           int            `json:"mass"`
+	Nodes          int            `json:"nodes"`
+	Buildable      int            `json:"buildable"`
+	ResourceIsland bool           `json:"resource_island"`
+	Need           int            `json:"need"`
+	Spots          int            `json:"spots"`
+	Trees          int            `json:"trees"`
+	Stones         int            `json:"stones"`
+	Animals        int            `json:"animals"`
+	Mountain       int            `json:"mountain"` // mountain (rock pattern) nodes of the island
+	Ore            map[string]int `json:"ore"`      // ore nodes per type on the island
 }
 
 // HarborReport is what pickHarbors found.
@@ -953,7 +955,21 @@ func seaReport(r *Result) ([]string, SeaReport) {
 	for ii := range rep.Islands {
 		in := &rep.Islands[ii]
 		hasRes := false
+		in.Ore = map[string]int{"coal": 0, "iron": 0, "gold": 0, "stone": 0}
 		for _, i := range comps[in.Mass] {
+			if pclass(r.Pat[i]) == "Rock" {
+				in.Mountain++
+			}
+			switch r.Res[i] {
+			case GoodCoal:
+				in.Ore["coal"]++
+			case GoodIron:
+				in.Ore["iron"]++
+			case GoodGold:
+				in.Ore["gold"]++
+			case GoodStone:
+				in.Ore["stone"]++
+			}
 			if _, ok := r.Trees[i]; ok {
 				in.Trees++
 			}

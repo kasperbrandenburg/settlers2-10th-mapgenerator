@@ -96,18 +96,17 @@ func eis(a, b int) int { return a*a + a*b + b*b }
 func makeBlobsRot(cfg *Config, g *Geo) (blobs []blob, central *blob) {
 	sl := cfg.Sliders
 	r := &rng{cfg.sseed("blobs")}
-	n := (sl["mountains"]*5 + r.below(100)) / 100
+	n := mtChains(sl, r, 100)
 	sp := max(70, min(150, g.Sep*100/68))
 	D := 30*sp/100 + 1
 	q0, r0 := toAxial(g.Starts[0].x, g.Starts[0].y)
-	m2 := (14 * sp / 100) * (14 * sp / 100)
 	for tries := 0; len(blobs) < n && tries < 400; tries++ {
 		dq, dr := r.rangeInt(-D, D), r.rangeInt(-D, D)
 		N := eis(dq, dr)
 		if N*10000 < (17*sp)*(17*sp) || N*10000 > (30*sp)*(30*sp) {
 			continue
 		}
-		rad10 := r.rangeInt(50+sl["mountain_size"]*3/10, 80+sl["mountain_size"]*5/10) * sp / 100
+		rad10 := mtRad10(sl, r) * sp / 100
 		aq, ar := q0+dq, r0+dr
 		bx, by := fromAxial(aq, ar)
 		rq, rr := aq-g.qc, ar-g.rc
@@ -130,11 +129,11 @@ func makeBlobsRot(cfg *Config, g *Geo) (blobs []blob, central *blob) {
 				if oi < 0 && k == 0 {
 					continue
 				}
-				oq, or := rq, rr
+				oq, or, orad := rq, rr, rad10
 				if oi >= 0 {
-					oq, or = blobs[oi].fx/8, blobs[oi].fy/8
+					oq, or, orad = blobs[oi].fx/8, blobs[oi].fy/8, blobs[oi].rad10
 				}
-				if eis(iq-oq, ir-or) < m2 {
+				if m := mtSep(rad10, orad) * sp / 100; eis(iq-oq, ir-or) < m*m {
 					bad = true
 				}
 			}
@@ -228,6 +227,7 @@ func buildElevationRot(cfg *Config, g *Geo, blobs []blob, central *blob) []int32
 			if h > 0 {
 				h += fdiv(detailAmp*(sfbm(ds, Q, R, 112, ks)-32768), 65536)
 			}
+			h = capBase(h)
 			mod := -1
 			for _, im := range images {
 				d2 := eis(Q-im.q, R-im.r)
