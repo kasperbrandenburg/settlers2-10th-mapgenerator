@@ -76,8 +76,13 @@ CONFIGS = [
     dict(seed=52, preset="continent", players=2, layout="ragged", size=101, sliders=dict(start_dist=100, water=70, harbors=70)),
     dict(seed=53, preset="highlands", players=2, layout="ragged", size=125, sliders=dict(res_variety=0, mountains=80, trees=70)),
     dict(seed=54, preset="islands", players=3, layout="ragged", size=151, sliders=dict(start_dist=70)),
+    # mountain sliders and island mountains (algorithm v12)
+    dict(seed=55, preset="free", players=2, layout="ragged", sliders=dict(mountains=100, mountain_size=0)),
+    dict(seed=56, preset="free", players=2, layout="classic", sliders=dict(mountains=0, ore=80)),
+    dict(seed=57, preset="islands", players=2, layout="seafaring", size=151, sliders=dict(mountains=70, mountain_size=20, island_size=100, ore=80)),
+    dict(seed=58, preset="highlands", players=3, layout="river", size=125, sliders=dict(mountains=60, mountain_size=10)),
 ]
-# the same ragged configs with Land shape 0 (exact mirror) stay pinned to their v10 hashes
+# the same ragged configs with Land shape 0 (exact mirror copies)
 CONFIGS += [dict(c, sliders=dict(c.get("sliders", {}), land_shape=0)) for c in CONFIGS[:50] if c.get("layout") == "ragged" and c.get("players", 2) in (2, 3)]
 
 

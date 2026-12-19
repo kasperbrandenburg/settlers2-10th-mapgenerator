@@ -16,7 +16,7 @@ type blob struct {
 func makeBlobs(cfg *Config, g *Geo) (blobs []blob, central *blob) {
 	sl := cfg.Sliders
 	r := &rng{cfg.sseed("blobs")}
-	n := (sl["mountains"]*5 + r.below(100)) / 100
+	n := mtChains(sl, r, 100)
 	s := g.W
 	p1 := g.Starts[0]
 	type bn struct{ x, y, r int }
@@ -29,7 +29,11 @@ func makeBlobs(cfg *Config, g *Geo) (blobs []blob, central *blob) {
 			continue
 		}
 		bx, by := p1.x+fdiv(dx*s, 125), p1.y+fdiv(dy*s, 125)
-		rad10 := r.rangeInt(50+sl["mountain_size"]*3/10, 80+sl["mountain_size"]*5/10) * s / 125
+		rad10 := mtRad10(sl, r)
+		if g.Players == 4 {
+			rad10 = rad10 * (100 + 30*sl["mountain_size"]/100) / 100
+		}
+		rad10 = rad10 * s / 125
 		ymax := 110
 		if g.Players == 4 {
 			ymax = 54
@@ -38,9 +42,8 @@ func makeBlobs(cfg *Config, g *Geo) (blobs []blob, central *blob) {
 			continue
 		}
 		near := false
-		m := 14 * s / 125
 		for _, q := range list {
-			if (bx-q.x)*(bx-q.x)+(by-q.y)*(by-q.y) < m*m {
+			if m := mtSep(rad10, q.r) * s / 125; (bx-q.x)*(bx-q.x)+(by-q.y)*(by-q.y) < m*m {
 				near = true
 				break
 			}
@@ -115,6 +118,7 @@ func buildElevation(cfg *Config, g *Geo, blobs []blob, central *blob) []int32 {
 		if h > 0 {
 			h += fdiv(detailAmp*(fbm(ds, X, Y, 55)-32768), 65536)
 		}
+		h = capBase(h)
 		for _, im := range images {
 			d2 := (X-im.x)*(X-im.x) + (Y-im.y)*(Y-im.y)
 			R2 := im.r * im.r

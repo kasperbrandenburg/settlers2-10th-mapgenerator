@@ -39,6 +39,8 @@ type layoutCtx struct {
 	nmax    int
 	rot     bool
 	dsc     int
+	// ore regions of the neutral islands' mountains (algorithm v12, see islandMountain)
+	islandBlobs []blob
 }
 
 func newLayoutCtx(cfg *Config, g *Geo) *layoutCtx {
@@ -100,7 +102,19 @@ func eisAx(a, b int) int { return eis(a, b) }
 func makeBlobsLayout(cfg *Config, g *Geo, c *layoutCtx) (out []blob, central *blob) {
 	sl := cfg.Sliders
 	r := &rng{cfg.sseed("blobs")}
-	n := (sl["mountains"]*5 + r.below(100)) / 100
+	legacy := cfg.Layout == "seafaring" // the home mountains of the Seafaring layout keep the v11 count, radii and spacing (they shape the home land)
+	var n int
+	if legacy {
+		n = (sl["mountains"]*5 + r.below(100)) / 100
+	} else {
+		n = mtChains(sl, r, 100)
+	}
+	sepOf := func(r1, r2 int) int {
+		if legacy {
+			return 14
+		}
+		return mtSep(r1, r2)
+	}
 	if cfg.Layout == "walls" {
 		n /= 2
 	}
@@ -113,9 +127,8 @@ func makeBlobsLayout(cfg *Config, g *Geo, c *layoutCtx) (out []blob, central *bl
 		q, rr := toAxial(s.x, s.y)
 		axs = append(axs, ax{q, rr})
 	}
-	m2 := (14 * sp / 100) * (14 * sp / 100)
 	var chains []int
-	ok := func(aq, ar, own int) bool {
+	ok := func(aq, ar, own, rad10 int) bool {
 		bx, by := fromAxial(aq, ar)
 		if !(bx >= 0 && bx < g.W && by >= 0 && by < g.H) || c.rn(bx, by) > 900 {
 			return false
@@ -128,7 +141,7 @@ func makeBlobsLayout(cfg *Config, g *Geo, c *layoutCtx) (out []blob, central *bl
 		}
 		for _, p := range g.blobImages(bx, by) {
 			iq, ir := toAxial(p.x, p.y)
-			if (iq != aq || ir != ar) && eis(iq-aq, ir-ar) < m2 {
+			if m := sepOf(rad10, rad10) * sp / 100; (iq != aq || ir != ar) && eis(iq-aq, ir-ar) < m*m {
 				return false
 			}
 		}
@@ -138,7 +151,7 @@ func makeBlobsLayout(cfg *Config, g *Geo, c *layoutCtx) (out []blob, central *bl
 			}
 			for _, p := range g.blobImages(ob.bx, ob.by) {
 				oq, orr := toAxial(p.x, p.y)
-				if eis(aq-oq, ar-orr) < m2 {
+				if m := sepOf(rad10, ob.rad10) * sp / 100; eis(aq-oq, ar-orr) < m*m {
 					return false
 				}
 			}
@@ -150,16 +163,24 @@ func makeBlobsLayout(cfg *Config, g *Geo, c *layoutCtx) (out []blob, central *bl
 		tries++
 		dq, dr := r.rangeInt(-D, D), r.rangeInt(-D, D)
 		N := eis(dq, dr)
-		rad10 := r.rangeInt(50+sl["mountain_size"]*3/10, 80+sl["mountain_size"]*5/10) * sp / 100
+		var rad10 int
+		if legacy {
+			rad10 = r.rangeInt(50+sl["mountain_size"]*3/10, 80+sl["mountain_size"]*5/10) * sp / 100
+		} else {
+			rad10 = mtRad10(sl, r) * sp / 100
+		}
 		clen, dk := 1+r.below(3), r.below(6)
 		if N*10000 < (17*sp)*(17*sp) || N*10000 > (30*sp)*(30*sp) {
 			continue
 		}
-		step := max(3, rad10/10)
+		step := mtStep(rad10)
+		if legacy {
+			step = max(3, rad10/10)
+		}
 		added := 0
 		for j := 0; j < clen; j++ {
 			aq, ar := q0+dq+dirs6[dk][0]*step*j, r0+dr+dirs6[dk][1]*step*j
-			if !ok(aq, ar, chainID) {
+			if !ok(aq, ar, chainID, rad10) {
 				break
 			}
 			bx, by := fromAxial(aq, ar)
@@ -267,6 +288,14 @@ func buildElevationLayout(cfg *Config, g *Geo, c *layoutCtx, blobs []blob, centr
 			}
 		}
 	}
+	c.islandBlobs = nil
+	var islImages []img
+	for _, is := range isl {
+		rad10 := islandMountain(is.r)
+		iq, ir0 := toAxial(is.x, is.y)
+		islImages = append(islImages, img{iq, ir0, rad10 * 16 / 10, isleHgt})
+		c.islandBlobs = append(c.islandBlobs, blob{bx: is.x, by: is.y, rad10: rad10, aq: iq, ar: ir0})
+	}
 	field := func(isl []isle, onlyIsl bool) []int {
 		z := make([]int, NW*NH)
 		for i := range z {
@@ -302,6 +331,21 @@ func buildElevationLayout(cfg *Config, g *Geo, c *layoutCtx, blobs []blob, centr
 					h := fdiv(base*S, 1024)
 					if h > 0 {
 						h += fdiv(detailAmp*(c.noise(ds, x, y, 14)-32768), 65536)
+					}
+					h = capBase(h)
+					q, r := toAxial(x, y)
+					mod := -1
+					for _, im := range islImages { // the island's own mountain
+						d2e := 64 * eis(q-im.q, r-im.r)
+						R2 := im.rad * im.rad
+						if d2e < R2 {
+							if mod < 0 {
+								mod = 768 + 512*c.noise(ds+13, x, y, 5)/65536
+							}
+							t := (R2 - d2e) * 1024 / R2
+							f := ((t * t >> 10) * t) >> 10
+							h += im.h * f * mod / (1024 * 1024)
+						}
 					}
 					z[yy*NW+xx] = max(h, -9000)
 					continue
@@ -400,6 +444,7 @@ func buildElevationLayout(cfg *Config, g *Geo, c *layoutCtx, blobs []blob, centr
 				if h > 0 {
 					h += fdiv(detailAmp*(c.noise(ds, x, y, 14)-32768), 65536)
 				}
+				h = capBase(h)
 				q, r := toAxial(x, y)
 				mod := -1
 				for _, im := range images {
@@ -432,7 +477,11 @@ func buildElevationLayout(cfg *Config, g *Geo, c *layoutCtx, blobs []blob, centr
 			}
 		}
 
-		return liftNodes(limitSlopeNodes(z, NW, NH, M, layoutSlope, -400), NW, NH, M, layoutSlope)
+		lim := layoutSlope // the mountain of a small island needs steeper flanks than the home land's gentle slopes
+		if onlyIsl {
+			lim = 2 * layoutSlope
+		}
+		return liftNodes(limitSlopeNodes(z, NW, NH, M, lim, -400), NW, NH, M, lim)
 	}
 	var z []int
 	if layout == "seafaring" {

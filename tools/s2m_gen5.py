@@ -28,14 +28,14 @@ import s2m_format  # noqa: E402
 import s2m_preview  # noqa: E402
 from s2m_catalog import PATTERN_CLASS  # noqa: E402
 
-ALGO = "v11"
+ALGO = "v12"
 MIN_SIZE = {3: 101, 5: 125, 6: 125}   # rotational layouts need room for the starts
 M64 = (1 << 64) - 1
 SEA_LEVEL = -100
 
 SLIDER_DEFAULTS = dict(water=45, ruggedness=50, mountains=50, mountain_size=50, ore=50, ore_central=0, stones=40, trees=50, forest_clumping=60,
                        tree_barrier=0, fish=50, doodads=50, start_clear=50, coast=50, channels=40, fords=40, lakes=50, islands=50, ore_variety=0, ore_mixing=0, animals=50,
-                       island_size=50, sea_width=50, harbors=50, harbor_dist=40, land_shape=100, start_dist=50, res_variety=50)
+                       island_size=50, sea_width=50, harbors=50, harbor_dist=40, land_shape=100, start_dist=100, res_variety=50)
 LAYOUTS = ("classic", "ragged", "river", "archipelago", "lakes", "walls", "seafaring")
 SEA_MIN_SIZE = {2: 121, 4: 201}   # smallest size with room for neutral islands; only the reflection geometries (2, 4 players) so far
 PRESETS = {
@@ -346,11 +346,39 @@ def sfbm(seed, Q, R, cell, ks):
     return t // len(ks)
 
 
+# --- mountain sliders (algorithm v12, docs/rules/mountains.md) ------------------------------------------------------------------------------------
+MT_CAP = 2400            # the base terrain never reaches rock height by itself (rock starts at 3600): without a mountain there is no rock
+
+
+def cap_base(h):
+    """Soft cap of the base terrain (land value + detail) below the rock height: only a mountain makes rock."""
+    return h if h <= MT_CAP else MT_CAP + (h - MT_CAP) // 8
+
+
+def mt_chains(sl, rng, boost=100):
+    """Number of mountain chains per start (Mountains slider, 0-10); boost (percent) for makers whose spacing rules reject many chains."""
+    return (sl["mountains"] * 10 * boost // 100 + rng.below(100)) // 100
+
+
+def mt_rad10(sl, rng):
+    """Hump radius in tenths of a node (Mountain size slider): single-hump rock regions of about 10 nodes (size 0) to 350 nodes (size 100)."""
+    return rng.range(30 + sl["mountain_size"] * 45 // 100, 50 + sl["mountain_size"] * 80 // 100) * (100 + 30 * sl["mountain_size"] // 100) // 100
+
+
+def mt_step(rad10):
+    return max(3, rad10 // 6)
+
+
+def mt_sep(r1, r2):
+    """Smallest distance (nodes) between two mountain chains: their humps do not merge into one region."""
+    return (r1 + r2) // 10 + 4
+
+
 def make_blobs_rot(cfg, g):
     """Mountains of the canonical sector around start 1; returns (blobs, central) with blobs = [(Q8, R8, rad8, height, bx, by, rad10)]."""
     sl, seed = cfg["sliders"], cfg["seed"]
     rng = Rng(sseed(cfg, "blobs"))
-    n = (sl["mountains"] * 5 + rng.below(100)) // 100
+    n = mt_chains(sl, rng)
     sp = max(70, min(150, g.sep * 100 // 68))
     D = 30 * sp // 100 + 1
     p0 = g.starts[0]
@@ -362,7 +390,7 @@ def make_blobs_rot(cfg, g):
         N = dq * dq + dq * dr + dr * dr
         if N * 10000 < (17 * sp) ** 2 or N * 10000 > (30 * sp) ** 2:
             continue
-        rad10 = rng.range(50 + sl["mountain_size"] * 3 // 10, 80 + sl["mountain_size"] * 5 // 10) * sp // 100
+        rad10 = mt_rad10(sl, rng) * sp // 100
         aq, ar = q0 + dq, r0 + dr
         bx, by = from_axial(aq, ar)
         rq, rr = aq - g.qc, ar - g.rc
@@ -377,7 +405,6 @@ def make_blobs_rot(cfg, g):
             eq, er = aq - a2, ar - b2
             if eq * eq + eq * er + er * er <= own:
                 bad = True
-        m2 = (14 * sp // 100) ** 2
         for k in g.ks:
             iq, ir = rot_rel(k, rq, rr)
             for oi, o in enumerate([None] + out):
@@ -385,7 +412,7 @@ def make_blobs_rot(cfg, g):
                     continue
                 oq, orr = (rq, rr) if o is None else (o[0] // 8, o[1] // 8)
                 eq, er = iq - oq, ir - orr
-                if eq * eq + eq * er + er * er < m2:
+                if eq * eq + eq * er + er * er < (mt_sep(rad10, rad10 if o is None else o[6]) * sp // 100) ** 2:
                     bad = True
         if bad:
             continue
@@ -449,6 +476,7 @@ def build_elevation_rot(cfg, g, blobs, central):
             h = base * (1048 - rr) // 1024 + coast_amp * (sfbm(ts, Q, R, 168, ks) - 32768) // 65536
             if h > 0:
                 h += detail_amp * (sfbm(ds, Q, R, 112, ks) - 32768) // 65536
+            h = cap_base(h)
             mod = None
             for bq, br, rad, hgt in images:
                 d2 = (Q - bq) ** 2 + (Q - bq) * (R - br) + (R - br) ** 2
@@ -550,7 +578,8 @@ def make_blobs_layout(cfg, g, ctx):
     (0, 0, rad8, height, bx, by, rad10, aq, ar); rad8 == 0 marks an ore-only region."""
     sl, seed = cfg["sliders"], cfg["seed"]
     rng = Rng(sseed(cfg, "blobs"))
-    n = (sl["mountains"] * 5 + rng.below(100)) // 100
+    legacy = cfg["layout"] == "seafaring"        # the home mountains of the Seafaring layout keep the v11 count, radii and spacing (they shape the home land)
+    n = (sl["mountains"] * 5 + rng.below(100)) // 100 if legacy else mt_chains(sl, rng)
     if cfg["layout"] == "walls":
         n //= 2
     sp = max(70, min(150, ctx.sep * 100 // 68))
@@ -558,10 +587,9 @@ def make_blobs_layout(cfg, g, ctx):
     p0 = g.starts[0]
     q0, r0 = to_axial(*p0)
     ax = [to_axial(*s2) for s2 in ctx.lstarts]
-    m2 = (14 * sp // 100) ** 2
     out, chains, tries = [], [], 0
 
-    def ok(aq, ar, own_chain):
+    def ok(aq, ar, own_chain, rad10):
         bx, by = from_axial(aq, ar)
         if not (0 <= bx < g.W and 0 <= by < g.H) or ctx.rn(bx, by) > 900:
             return False
@@ -570,13 +598,13 @@ def make_blobs_layout(cfg, g, ctx):
             if eis(aq - a2, ar - b2) <= own:
                 return False
         for (iq, ir) in [to_axial(*p) for p in blob_images(g, bx, by)]:
-            if (iq, ir) != (aq, ar) and eis(iq - aq, ir - ar) < m2:
+            if (iq, ir) != (aq, ar) and eis(iq - aq, ir - ar) < ((14 if legacy else mt_sep(rad10, rad10)) * sp // 100) ** 2:
                 return False
         for k, o in enumerate(out):
             if chains[k] == own_chain:
                 continue
             for (oq, orr) in [to_axial(*p) for p in blob_images(g, o[4], o[5])]:
-                if eis(aq - oq, ar - orr) < m2:
+                if eis(aq - oq, ar - orr) < ((14 if legacy else mt_sep(rad10, o[6])) * sp // 100) ** 2:
                     return False
         return True
 
@@ -585,15 +613,15 @@ def make_blobs_layout(cfg, g, ctx):
         tries += 1
         dq, dr = rng.range(-D, D), rng.range(-D, D)
         N = eis(dq, dr)
-        rad10 = rng.range(50 + sl["mountain_size"] * 3 // 10, 80 + sl["mountain_size"] * 5 // 10) * sp // 100
+        rad10 = (rng.range(50 + sl["mountain_size"] * 3 // 10, 80 + sl["mountain_size"] * 5 // 10) if legacy else mt_rad10(sl, rng)) * sp // 100
         clen, dk = 1 + rng.below(3), rng.below(6)
         if N * 10000 < (17 * sp) ** 2 or N * 10000 > (30 * sp) ** 2:
             continue
-        step = max(3, rad10 // 10)
+        step = max(3, rad10 // 10) if legacy else mt_step(rad10)
         added = 0
         for j in range(clen):
             aq, ar = q0 + dq + DIRS6[dk][0] * step * j, r0 + dr + DIRS6[dk][1] * step * j
-            if not ok(aq, ar, chain_id):
+            if not ok(aq, ar, chain_id, rad10):
                 break
             bx, by = from_axial(aq, ar)
             out.append((0, 0, rad10 * 16 // 10, 4800 + 40 * sl["mountain_size"], bx, by, rad10, aq, ar))
@@ -684,6 +712,14 @@ def build_elevation_layout(cfg, g, ctx, blobs, central):
             isl = sea_islands(cfg, g, ctx, rh, rc, sea_gap(sl))
             if len(isl) >= 2 * len(g.images(0, 0)) or k0 + k == len(pcts) - 1:
                 break
+    ctx.island_blobs = []                            # ore regions of the neutral islands' mountains (see island_mountain)
+    isl_images = []
+    for ix, iy, irad in isl:
+        rad10 = island_mountain(irad)
+        iq, ir0 = to_axial(ix, iy)
+        isl_images.append((iq, ir0, rad10 * 16 // 10, ISLE_HGT))
+        ctx.island_blobs.append((0, 0, 0, 0, ix, iy, rad10, iq, ir0))
+
     def field(isl, only_isl):
         z = [-9000] * (NW * NH)                      # virtual margin nodes: the deepest sea, so they lift nothing (the margin is not mirror-symmetric)
         for yy in range(M, NH - M):
@@ -705,6 +741,18 @@ def build_elevation_layout(cfg, g, ctx, blobs, central):
                     h = base * S // 1024
                     if h > 0:
                         h += detail_amp * (ctx.noise(ds, x, y, 14) - 32768) // 65536
+                    h = cap_base(h)
+                    q, r = to_axial(x, y)
+                    mod = None
+                    for iq, ir0, rad8, hgt in isl_images:    # the island's own mountain
+                        d2e = 64 * eis(q - iq, r - ir0)
+                        R2 = rad8 * rad8
+                        if d2e < R2:
+                            if mod is None:
+                                mod = 768 + 512 * ctx.noise(ds + 13, x, y, 5) // 65536
+                            t = (R2 - d2e) * 1024 // R2
+                            f = ((t * t >> 10) * t) >> 10
+                            h += hgt * f * mod // (1024 * 1024)
                     z[yy * NW + xx] = max(h, -9000)
                     continue
                 rnw = rn + (A * w1) // 32768 + (A * 3 // 4 * w0) // 32768 + (A // 3 * w2) // 32768
@@ -757,6 +805,7 @@ def build_elevation_layout(cfg, g, ctx, blobs, central):
                 h = base * S // 1024
                 if h > 0:
                     h += detail_amp * (ctx.noise(ds, x, y, 14) - 32768) // 65536
+                h = cap_base(h)
                 q, r = to_axial(x, y)
                 mod = None
                 for iq, ir, rad10_8, hgt in images:
@@ -777,7 +826,8 @@ def build_elevation_layout(cfg, g, ctx, blobs, central):
                         t = (t * t * (3072 - 2 * t)) >> 20
                         h = (h * (1024 - t) + 1500 * t) // 1024
                 z[yy * NW + xx] = max(h, -9000)
-        return lift_nodes(limit_slope_nodes(z, NW, NH, M, LAYOUT_SLOPE), NW, NH, M, LAYOUT_SLOPE)
+        lim = 2 * LAYOUT_SLOPE if only_isl else LAYOUT_SLOPE        # the mountain of a small island needs steeper flanks than the home land's gentle slopes
+        return lift_nodes(limit_slope_nodes(z, NW, NH, M, lim), NW, NH, M, lim)
     if layout == "seafaring":
         z = field([], False)
         zi = field(isl, True)
@@ -839,7 +889,7 @@ def make_blobs(cfg, g):
     """Returns (blobs, central): blobs = [(fx, fy, radius_fine, height)] for the canonical player-1 mountains; central = same tuple or None."""
     sl, seed = cfg["sliders"], cfg["seed"]
     rng = Rng(sseed(cfg, "blobs"))
-    n = (sl["mountains"] * 5 + rng.below(100)) // 100
+    n = mt_chains(sl, rng)
     s = g.W
     p1 = g.starts[0]
     blobs = []
@@ -851,11 +901,11 @@ def make_blobs(cfg, g):
         if d2 < 17 * 17 or d2 > 30 * 30:
             continue
         bx, by = p1[0] + dx * s // 125, p1[1] + dy * s // 125
-        rad10 = rng.range(50 + sl["mountain_size"] * 3 // 10, 80 + sl["mountain_size"] * 5 // 10) * s // 125
+        rad10 = mt_rad10(sl, rng) * (100 + 30 * sl["mountain_size"] // 100 if g.players == 4 else 100) // 100 * s // 125
         ymax = 110 if g.players == 2 else 54
         if not (14 * s // 125 <= bx <= 54 * s // 125 and 14 * s // 125 <= by <= ymax * s // 125):
             continue
-        if any((bx - a) ** 2 + (by - b) ** 2 < (14 * s // 125) ** 2 for a, b, _ in [(q[0], q[1], 0) for q in blobs]):
+        if any((bx - a) ** 2 + (by - b) ** 2 < (mt_sep(rad10, r2) * s // 125) ** 2 for a, b, r2 in blobs):
             continue
         blobs.append((bx, by, rad10))
     out = []
@@ -895,6 +945,7 @@ def build_elevation(cfg, g, blobs, central):
         h = base * (1048 - r) // 1024 + (coast_amp * coast) // 65536
         if h > 0:
             h += (detail_amp * (fbm(ds, X, Y, 55) - 32768)) // 65536
+        h = cap_base(h)
         for bx, by, rad, hgt in images:
             d2 = (X - bx) ** 2 + (Y - by) ** 2
             R2 = rad * rad
@@ -1714,6 +1765,7 @@ def symmetry_errors(r):
 SEA_HOME_FLOOR = 14    # smallest home-land radius (= the default start clearing + 3); fixed so the Start clearing slider never reshapes the land
 ISLE_PLACE = 14        # island radius assumed when placing (the drawn radius 7-14 never exceeds it)
 SEA_GAP_MIN = 6        # water nodes between any two land masses (user: islands must not connect by accident)
+ISLE_HGT = 5200        # height of the mountain on a neutral island (algorithm v12)
 ISLET_MIN = 12         # land specks below this size (no start on them) are flooded: crisp coasts instead of mosaics of one-node islets
 HARBOR_SEA_MIN = 1500  # a harbour needs a real sea: connected water of at least this many nodes (shipped sea bodies: 2900-24000)
 RES_ISLAND = 60        # buildable nodes from which an island is a "resource island": it needs resources and one or more harbour spots
@@ -1769,6 +1821,11 @@ def node_comps(g, member):
                     st.append(j)
         comps.append(comp)
     return comps
+
+
+def island_mountain(irad):
+    """Hump radius (tenths of a node) of the mountain of a neutral island of radius irad: about 15 % of the island, never below a 20-node rock patch."""
+    return (irad // 2 + 5) * 5
 
 
 def sea_islands(cfg, g, ctx, rh, rc, gap):
@@ -2142,6 +2199,8 @@ def sea_report(r):
         info["trees"] = sum(1 for i in comps[k] if i in r.trees)
         info["stones"] = sum(1 for i in comps[k] if i in r.stones)
         info["animals"] = sum(1 for _, x, y, _ in r.animals if mass.get(y * g.W + x) == k)
+        info["mountain"] = sum(1 for i in comps[k] if pclass(r.pat[i]) == "Rock")          # mountain (rock pattern) nodes and ore nodes per type of the island
+        info["ore"] = {n: sum(1 for i in comps[k] if r.res.get(i) == GOODS[n]) for n in ("coal", "iron", "gold", "stone")}
         if info["resource_island"] and not (info["trees"] or info["stones"] or info["animals"] or any(i in r.res for i in comps[k])):
             problems.append(f"resource island {k} has no resources")
     return problems, rep
@@ -2274,6 +2333,7 @@ def free_field(cfg, g, lf, blobs, starts):
             h = base * S // 1024
             if h > 0:
                 h += detail_amp * (fnoise(ds, x, y, 14) - 32768) // 65536
+            h = cap_base(h)
             q, r = to_axial(x, y)
             mod = None
             for (iq, ir), rad8, hgt in images:
@@ -2311,9 +2371,13 @@ def land_bfs(g, ok, src):
     return d
 
 
+START_POOL = 56
+
+
 def pick_starts(cfg, g, zb):
-    """Start positions searched on the base land (before mountains): hash-ranked candidates with a dry flat disc round them, pairwise distance in the range of the
-    Start distance slider, connected by land and not much farther by land than in the air. None when no set fits."""
+    """Start positions searched on the base land (before mountains): a pool of hash-ranked candidates with a dry flat disc round them; every feasible set (pairwise
+    distance in the window of the Start distance slider, connected by land and not much farther by land than in the air) is scored by its smallest pairwise land
+    path (the slider sets the wanted path length; far = as long as possible), and the set is drawn by hash among the near-best. None when no set fits."""
     sl = cfg["sliders"]
     ss = sseed(cfg, "starts")
     W, N = g.W, g.N
@@ -2323,27 +2387,48 @@ def pick_starts(cfg, g, zb):
     dist = dist_from(g, [i for i in range(N) if not good[i]], 12)
     cand = [i for i in range(N) if dist[i] >= 9 and 12 <= i % W < W - 12 and 12 <= i // W < W - 12]
     land = [zn(i) >= -50 for i in range(N)]
-    sd = sl["start_dist"]
-    dmin, dmax = (20 + 30 * sd // 100) * W // 125, (45 + 55 * sd // 100) * W // 125
-    n = g.players
-    for p1 in sorted(cand, key=lambda i: (hsh(ss, i), i))[:60]:
-        chosen, bfs = [p1], [land_bfs(g, land, p1)]
-        for k in range(1, n):
-            def ok(i):
-                for c, d in zip(chosen, bfs):
-                    h = hex_dist((i % W, i // W), (c % W, c // W))
-                    if not (dmin <= h <= dmax and 0 <= d[i] <= 2 * h + 12):
-                        return False
-                return True
-            opt = [i for i in cand if ok(i)]
-            if not opt:
-                break
-            p = min(opt, key=lambda i: (hsh(ss + k, i), i))
-            chosen.append(p)
-            bfs.append(land_bfs(g, land, p))
-        if len(chosen) == n:
-            return [(i % W, i // W) for i in chosen]
-    return None
+    sd, n = sl["start_dist"], g.players
+    sc = 85 if n == 3 else 100
+    dmin, dmax = (20 + 40 * sd // 100) * sc // 100 * W // 125, (40 + 100 * sd // 100) * W // 125
+    tgt = (30 + 110 * sd // 100) * W // 125
+    pool = sorted(cand, key=lambda i: (hsh(ss, i), i))[:START_POOL]
+    bfs = [land_bfs(g, land, i) for i in pool]
+    m = len(pool)
+    pd = [[-1] * m for _ in range(m)]
+    for a in range(m):
+        for b in range(a + 1, m):
+            h = hex_dist((pool[a] % W, pool[a] // W), (pool[b] % W, pool[b] // W))
+            d = bfs[a][pool[b]]
+            if dmin <= h <= dmax and 0 <= d <= 2 * h + 12:
+                pd[a][b] = pd[b][a] = d
+    sets = []
+    if n == 2:
+        sets = [((a, b), pd[a][b]) for a in range(m) for b in range(a + 1, m) if pd[a][b] >= 0]
+    else:
+        for a in range(m):
+            for b in range(a + 1, m):
+                if pd[a][b] < 0:
+                    continue
+                for c in range(b + 1, m):
+                    if pd[a][c] >= 0 and pd[b][c] >= 0:
+                        sets.append(((a, b, c), min(pd[a][b], pd[a][c], pd[b][c])))
+    if not sets:
+        return None
+    score = lambda d: -abs(d - tgt)
+    best = max(score(d) for _, d in sets)
+    near = [(hsh(ss + 1, sum(pool[k] * (j + 1) for j, k in enumerate(t))), t) for t, d in sets if score(d) >= best - 4 * W // 125]
+    t = min(near)[1]
+    return [(pool[k] % W, pool[k] // W) for k in t]
+
+
+# Calibration against v11: the base terrain used to make rock by itself, so the main land keeps its mountain area by a larger default hump (percent) and chain count (percent)
+FREE_MT_BOOST = 160
+
+
+def free_mt_rad(sl):
+    return 140 + 20 * sl["mountain_size"] // 100
+
+
 
 
 def free_blobs(cfg, g, zb, starts):
@@ -2351,15 +2436,14 @@ def free_blobs(cfg, g, zb, starts):
     (>= 500 high before the mountains), spaced from each other and clear of the starts. Nobody owns them: ore types are assigned over all of them."""
     sl = cfg["sliders"]
     rng = Rng(sseed(cfg, "blobs"))
-    n = ((sl["mountains"] * 5 + rng.below(100)) // 100) * len(starts)
-    homes = n // 2
-    m2 = 14 * 14
+    n = mt_chains(sl, rng, FREE_MT_BOOST) * len(starts)
+    homes = max(n // 2, min(n, len(starts)))          # every start gets a mountain near it even when there are few
     W = g.W
     out, chains, cid = [], [], 0
     zat = lambda x, y: zb[(y + FREE_MARGIN) * (W + 2 * FREE_MARGIN) + x + FREE_MARGIN]
     for j in range(n):
-        for _ in range(60):
-            rad10 = rng.range(50 + sl["mountain_size"] * 3 // 10, 80 + sl["mountain_size"] * 5 // 10)
+        for _ in range(150):
+            rad10 = mt_rad10(sl, rng) * free_mt_rad(sl) // 100
             clen, dk = 1 + rng.below(3), rng.below(6)
             if j < homes:
                 d = rng.range(20, 36)
@@ -2368,7 +2452,7 @@ def free_blobs(cfg, g, zb, starts):
                 q0, r0 = q0 + dq, r0 + dr
             else:
                 q0, r0 = to_axial(rng.range(6, W - 7), rng.range(6, W - 7))
-            step = max(3, rad10 // 10)
+            step = mt_step(rad10)
             added = 0
             for k in range(clen):
                 aq, ar = q0 + DIRS6[dk][0] * step * k, r0 + DIRS6[dk][1] * step * k
@@ -2377,7 +2461,7 @@ def free_blobs(cfg, g, zb, starts):
                     break
                 if any(hex_dist((x, y), s) < rad10 * 16 // 10 // 8 + 8 for s in starts):
                     break
-                if any(chains[i] != cid and eis(aq - o[7], ar - o[8]) < m2 for i, o in enumerate(out)):
+                if any(chains[i] != cid and eis(aq - o[7], ar - o[8]) < mt_sep(rad10, o[6]) ** 2 for i, o in enumerate(out)):
                     break
                 out.append((0, 0, rad10 * 16 // 10, 4800 + 40 * sl["mountain_size"], x, y, rad10, aq, ar))
                 chains.append(cid)
@@ -2488,11 +2572,12 @@ def access(g, coastal, water, items, dists):
     return out
 
 
-def access_problems(acc, tol):
-    """The hard gates of the access model: list of (kind, player, type) - 'missing' (a type is not owned within its distance) and 'value' (poorest, richest)."""
+def access_problems(acc, tol, present):
+    """The hard gates of the access model: list of (kind, player, type) - 'missing' (a type is not owned within its distance) and 'value' (poorest, richest).
+    An ore type that exists nowhere on the map (few or no mountains: the user's choice) is nobody's advantage and not required; `present` lists the types that exist."""
     pr = []
     for k, o in enumerate(acc):
-        for t in ORES + ("rocks", "trees", "coast"):
+        for t in tuple(t for t in ORES if t in present) + ("rocks", "trees", "coast"):
             if o["reach"][t] > ACC_MAXD[t]:
                 pr.append(("missing", k, t))
         if o["reach"]["animals"] > ACC_MAXD["animals"] and o["reach"]["fish"] > ACC_MAXD["fish"]:
@@ -2513,6 +2598,10 @@ def ore_patches(g, res):
     return out
 
 
+def ores_present(g, res):
+    return {t for t in ORES if any(v == GOODS[ORE_GOOD[t]] for v in res.values())}
+
+
 def balance_free(cfg, g, pat, water, coastal, res, stones, trees, animals, dists):
     """The deterministic balancer of the access model: while a gate fails, retype a patch next to the player who lacks a type, start a patch on free rock nodes
     in his reach, grow a patch of the poorer player's scarcest ore, or thin the richer player's most saturated ore (fixed hash priorities, ore only).
@@ -2523,7 +2612,7 @@ def balance_free(cfg, g, pat, water, coastal, res, stones, trees, animals, dists
     res = dict(res)
     for _ in range(60):
         acc = access(g, coastal, water, items_of(g, res, stones, trees, animals), dists)
-        pr = access_problems(acc, tol)
+        pr = access_problems(acc, tol, ores_present(g, res))
         if not pr:
             return res, acc, True
         pats = ore_patches(g, res)
@@ -2600,7 +2689,7 @@ def balance_free(cfg, g, pat, water, coastal, res, stones, trees, animals, dists
         for i in sorted((i for i in ids if i != keep), key=lambda i: (-hsh(hk + 1, i), i))[:6]:
             del res[i]
     acc = access(g, coastal, water, items_of(g, res, stones, trees, animals), dists)
-    return res, acc, not access_problems(acc, tol)
+    return res, acc, not access_problems(acc, tol, ores_present(g, res))
 
 
 def passable_nodes(g, water, grid):
@@ -2636,7 +2725,7 @@ def free_report(r, m):
         problems.append(f"start plateau differs: large sites within 10 nodes {l12}")
     if spread([p["large"] for p in m["players"]]) > FREE_ROOM_TOL:
         problems.append(f"large building sites within {m['radius']} nodes differ: {[p['large'] for p in m['players']]}")
-    for kind, a, b in access_problems(acc, value_tol(cfg)):
+    for kind, a, b in access_problems(acc, value_tol(cfg), ores_present(g, r.res)):
         if kind == "missing":
             problems.append(f"P{a + 1} cannot reach {b} within {ACC_MAXD[b if b in ACC_MAXD else 'coast']} nodes")
         else:
@@ -2737,6 +2826,7 @@ def generate_once(cfg, elev_hook=None, early=False):
         ctx = LayoutCtx(cfg, g)
         blobs, central = make_blobs_layout(cfg, g, ctx)
         elev = build_elevation_layout(cfg, g, ctx, blobs, central)
+        blobs = blobs + ctx.island_blobs
     elif cfg["players"] in (3, 5, 6):
         g = RotGeo(cfg["size"], cfg["players"])
         blobs, central = make_blobs_rot(cfg, g)
