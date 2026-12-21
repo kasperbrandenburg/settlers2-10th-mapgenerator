@@ -1,8 +1,7 @@
 name: CI
 
-# Free-tier budget (private repository: Linux 1x, Windows 2x, macOS 10x minutes): everything runs on Linux, Windows only on main/manual runs,
-# no macOS runner at all. arm64 determinism is covered by running the arm64 golden test under qemu on Linux; macOS binaries are cross-compiled here
-# and verified locally by the maintainer before a release (docs/release.md). A full run (all seeds, all golden sizes) is `workflow_dispatch`.
+# Standard GitHub-hosted runners are free for public repositories. Keep the Windows test on PRs as well as main; there is no native macOS
+# job yet (tracked by issue #5). arm64 determinism runs under qemu on Linux. A full run (all seeds, all golden sizes) is `workflow_dispatch`.
 on:
   push:
     branches: [main]
@@ -36,12 +35,6 @@ jobs:
         with:
           go-version: stable
           cache-dependency-path: app/go.mod
-      - name: Go build cache
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/go-build
-          key: gobuild-${{ runner.os }}-${{ hashFiles('app/**/*.go') }}
-          restore-keys: gobuild-${{ runner.os }}-
       - name: Vet and test (includes byte-for-byte parity with the Python oracle, tests/golden/golden.json)
         working-directory: app
         run: go vet ./... && go test $SHORT ./...
@@ -102,8 +95,6 @@ jobs:
 
   windows:
     name: Windows (tests)
-    # Windows minutes count double: main pushes and manual runs only, not pull requests
-    if: github.event_name != 'pull_request'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v6
