@@ -1,7 +1,7 @@
 # Release guide and pre-publication checklist
 
 ## 1. What a release is
-`git tag vX.Y.Z && git push origin vX.Y.Z` triggers `.github/workflows/release.yml`, which on one **Linux** runner (no macOS runner: free tier, see below)
+`git tag vX.Y.Z && git push origin vX.Y.Z` triggers `.github/workflows/release.yml`, which on one **Linux** runner (no native macOS job yet; see issue #5)
 1. runs `go vet`, `go test` (including byte-for-byte parity with the Python oracle), the oracle's full golden check and the arm64 golden test under qemu,
 2. builds with `sh app/build.sh` (pure Go, `CGO_ENABLED=0`, `-trimpath`, version/commit/date injected with `-ldflags`),
 3. smoke-tests the linux/amd64 binary (`--version`, 12 golden CLI hashes, server + `/api/info`) and checks the archives (six, contents, `SHA256SUMS`),
@@ -38,15 +38,11 @@ on darwin/arm64 and on darwin/amd64 (Rosetta)**, the same hashes as the Python o
 * macOS: `.icns`; `MAC_APP=1 sh app/build.sh` also packs an experimental `s2mapgen.app` per architecture (unsigned, see #6). Linux: the archives contain `s2mapgen.desktop` and `s2mapgen.png`.
 * The scanner allows images only in `docs/images/` (our screenshots), `assets/icons/` and the web folder (icons, 200 KB limit each).
 
-### CI budget (private repository, free tier)
-GitHub-hosted minutes of a **private** repository count against the free quota (2000 min/month on the Free plan) with multipliers **Linux 1x, Windows 2x, macOS 10x**; public repositories are free.
-`ci.yml` therefore uses Linux for everything, Windows only for pushes to `main` and manual runs (not pull requests), no macOS runner, path filters (docs-only changes run nothing),
-`concurrency` (a newer push cancels the older run), the Go build cache, `go test -short` on pushes (the full suites: *Actions → CI → Run workflow*, and always in the release workflow)
-and a parallel `--quick` Python golden check (maps up to 125x125). arm64 determinism (Go may fuse multiply-add on arm64) is covered by running the arm64 golden test under `qemu-aarch64` on Linux.
-Cross-OS identity is therefore checked by golden hashes on Linux amd64, Linux arm64 (emulated) and Windows in CI, and on macOS arm64 + amd64 (Rosetta) locally by the maintainer.
-Measured (first green run, 2026-12-11): Linux job 4.1 min, Python oracle 4.0 min, Windows 0.7 min (x2), Go-minimum 0.3 min; billed per job rounded up, about **13 minute-equivalents per push to `main`**
-(pull requests skip Windows: about 11), i.e. roughly 150 pushes per month inside 2000 minutes. Before the restructuring a push cost about 10 (macOS) + 3 (Windows x2) + ~9 (Linux jobs) = 22+ and the macOS job waited ten minutes for a runner.
-Roadmap: once the repository is public (free runners) a macOS job (full suite, instance-file/open-browser paths, `lipo` universal binary) can be added.
+### GitHub Actions on GitHub Free
+This repository is **public**, so standard GitHub-hosted runners (Linux, Windows, and macOS) are free and do not consume the included compute usage. GitHub Free's private-repository allowance is now expressed as **$12/month** of included compute (not a fixed 2,000 minutes); see [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions). The Free plan includes 500 MB of artifact storage and 10 GB of Actions cache per repository. This workflow does not upload Actions artifacts; release archives are attached to GitHub Releases.
+
+CI keeps Linux tests, smoke checks, all-target cross-compilation, and the emulated arm64 golden test on PRs and pushes. The Windows test now also runs on PRs: the previous restriction to main/manual runs was only to conserve private-repository minutes. `actions/setup-go@v5` already caches Go modules and build outputs by default, so CI does not add a second cache for `~/.cache/go-build`. Docs-only changes remain filtered; concurrency cancels superseded runs; PR/push checks use `go test -short` and a `--quick` Python golden check, while manual full runs and releases exercise all golden sizes. Native macOS CI remains tracked by issue #5.
+Roadmap: a native macOS job (full suite, instance-file/open-browser paths, `lipo` universal binary) is tracked by issue #5; public standard runners are free.
 
 ### Before tagging: local macOS verification (the maintainer's Mac)
 ```

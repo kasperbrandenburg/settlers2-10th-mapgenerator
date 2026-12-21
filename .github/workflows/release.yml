@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   release:
-    runs-on: ubuntu-latest   # Go cross-compiles every target; no macOS runner (private-repository free tier), see docs/release.md
+    runs-on: ubuntu-latest   # Go cross-compiles every target; native macOS CI is tracked by issue #5, see docs/release.md
     steps:
       - uses: actions/checkout@v6
         with:
