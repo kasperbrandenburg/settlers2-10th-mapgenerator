@@ -25,3 +25,4 @@ New decision → next number, add it to this table.
 | [0018](0018-stable-generation.md) | Stable generation: per-stage hashed random streams, part re-rolls, nested sampling (algo v8) | 2026-12-10 | accepted |
 | [0019](0019-free-layout.md) | Free layout for 2-3 players: asymmetric land, free start positions, access-balanced fairness; Mirrored (exact) kept (algo v11) | 2026-12 | accepted |
 | [0020](0020-mountain-sliders.md) | Mountain sliders (amount, size, none = none) and mountains with ore on neutral islands (algo v12) | 2026-12 | accepted |
+| [0021](0021-browser-ui-only.md) | Browser UI only; no native window shell (issue #4: decided against) | 2026-12-21 | accepted |
