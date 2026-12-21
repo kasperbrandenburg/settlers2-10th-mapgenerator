@@ -145,3 +145,45 @@ func TestFreeStableGeneration(t *testing.T) {
 		t.Errorf("content re-rolls kept the land in only %d of %d cases", same, n)
 	}
 }
+
+// TestFreeStartsFarByDefault (issue "Free layout: default start distance far"): at the default slider the starts are at the far ends of the land: two players are
+// at least 48 % of the width (60 nodes on 125) apart by air and 60 % of the longest land path from the first start apart by land; three players at least 40 % of the width.
+func TestFreeStartsFarByDefault(t *testing.T) {
+	seeds := uint32(16)
+	if testing.Short() {
+		seeds = 8
+	}
+	for _, players := range []int{2, 3} {
+		for seed := uint32(1); seed <= seeds; seed++ {
+			r, err := Generate(freeCfg(seed, players, nil))
+			if err != nil {
+				t.Fatal(err)
+			}
+			g := r.G
+			member := make([]bool, g.N)
+			for i := range member {
+				member[i] = !r.Water[i]
+			}
+			bfs := landBFS(g, member, g.Starts[0].y*g.W+g.Starts[0].x)
+			ecc := 0
+			for _, d := range bfs {
+				ecc = max(ecc, d)
+			}
+			minAir, minLand := 1<<30, 1<<30
+			for a := 0; a < players; a++ {
+				for b := a + 1; b < players; b++ {
+					minAir = min(minAir, hexDist(g.Starts[a].x, g.Starts[a].y, g.Starts[b].x, g.Starts[b].y))
+				}
+			}
+			for _, s := range g.Starts[1:] {
+				minLand = min(minLand, bfs[s.y*g.W+s.x])
+			}
+			if players == 2 && (minAir*100 < 48*g.W || minLand*100 < 60*ecc) {
+				t.Errorf("2p seed %d: starts %d nodes apart by air, %d by land (longest land path %d)", seed, minAir, minLand, ecc)
+			}
+			if players == 3 && minAir*100 < 40*g.W {
+				t.Errorf("3p seed %d: starts only %d nodes apart", seed, minAir)
+			}
+		}
+	}
+}

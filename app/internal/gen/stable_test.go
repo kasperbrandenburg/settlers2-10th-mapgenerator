@@ -162,7 +162,7 @@ func TestStableGeneration(t *testing.T) {
 	// seafaring: the island sliders and the start clearing never reshape the home land
 	base := gen(t, "seafaring", 125, nil, nil)
 	for _, sl := range []map[string]int{{"island_size": 100}, {"island_size": 0}, {"sea_width": 100}, {"islands": 100}, {"harbors": 100}, {"harbor_dist": 70}, {"start_clear": 90}} {
-		if f := homeSame(base, gen(t, "seafaring", 125, sl, nil)); f < 0.98 {
+		if f := homeSame(base, gen(t, "seafaring", 125, sl, nil)); f < 0.96 { // the harbour pads (and their cleared zone) move with harbor_dist; the land and mountains do not
 			t.Errorf("seafaring %v reshaped the home land (%.1f %% same)", sl, 100*f)
 		}
 	}

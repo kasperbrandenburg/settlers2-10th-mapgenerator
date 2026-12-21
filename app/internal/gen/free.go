@@ -184,6 +184,7 @@ func freeField(cfg *Config, g *Geo, lf landFieldT, blobs []blob, starts []pt) []
 			if h > 0 {
 				h += fdiv(detailAmp*(fnoise(ds, x, y, 14)-32768), 65536)
 			}
+			h = capBase(h)
 			q, r := toAxial(x, y)
 			mod := -1
 			for _, im := range images {
@@ -253,8 +254,11 @@ func sortHashIdx(l []hashIdx) {
 	})
 }
 
-// pickStarts: start positions searched on the base land (before the mountains): hash-ranked candidates with a dry flat disc round them, pairwise distance in the
-// range of the Start distance slider, connected by land and not much farther by land than in the air. nil when no set fits.
+const startPool = 56
+
+// pickStarts: start positions searched on the base land (before the mountains): a pool of hash-ranked candidates with a dry flat disc round them; every feasible
+// set (pairwise distance in the window of the Start distance slider, connected by land and not much farther by land than in the air) is scored by its smallest
+// pairwise land path (the slider sets the wanted path length; far = as long as possible), and the set is drawn by hash among the near-best. nil when no set fits.
 func pickStarts(cfg *Config, g *Geo, zb []int) []pt {
 	sl := cfg.Sliders
 	ss := cfg.sseed("starts")
@@ -276,51 +280,104 @@ func pickStarts(cfg *Config, g *Geo, zb []int) []pt {
 		}
 		land[i] = zn(i) >= -50
 	}
-	sd := sl["start_dist"]
-	dmin, dmax := (20+30*sd/100)*W/125, (45+55*sd/100)*W/125
-	n := g.Players
+	sd, n := sl["start_dist"], g.Players
+	sc := 100
+	if n == 3 {
+		sc = 85
+	}
+	dmin, dmax := (20+40*sd/100)*sc/100*W/125, (40+100*sd/100)*W/125
+	tgt := (30 + 110*sd/100) * W / 125
 	order := make([]hashIdx, len(cand))
 	for k, i := range cand {
 		order[k] = hashIdx{hsh(ss, i, 0), i}
 	}
 	sortHashIdx(order)
-	for _, o := range order[:min(60, len(order))] {
-		p1 := o.i
-		chosen, bfs := []int{p1}, [][]int{landBFS(g, land, p1)}
-		for k := 1; k < n; k++ {
-			best, bh := -1, uint64(0)
-			for _, i := range cand {
-				ok := true
-				for ci, c := range chosen {
-					h := hexDist(i%W, i/W, c%W, c/W)
-					if !(h >= dmin && h <= dmax && bfs[ci][i] >= 0 && bfs[ci][i] <= 2*h+12) {
-						ok = false
-						break
-					}
-				}
-				if !ok {
-					continue
-				}
-				hv := hsh(ss+uint64(k), i, 0)
-				if best < 0 || hv < bh || (hv == bh && i < best) {
-					best, bh = i, hv
-				}
-			}
-			if best < 0 {
-				break
-			}
-			chosen = append(chosen, best)
-			bfs = append(bfs, landBFS(g, land, best))
-		}
-		if len(chosen) == n {
-			out := make([]pt, n)
-			for k, i := range chosen {
-				out[k] = pt{i % W, i / W}
-			}
-			return out
+	pool := make([]int, 0, startPool)
+	for _, o := range order[:min(startPool, len(order))] {
+		pool = append(pool, o.i)
+	}
+	m := len(pool)
+	pd := make([][]int, m)
+	for a := range pd {
+		pd[a] = make([]int, m)
+		for b := range pd[a] {
+			pd[a][b] = -1
 		}
 	}
-	return nil
+	for a := 0; a < m; a++ {
+		bfs := landBFS(g, land, pool[a])
+		for b := a + 1; b < m; b++ {
+			h := hexDist(pool[a]%W, pool[a]/W, pool[b]%W, pool[b]/W)
+			if d := bfs[pool[b]]; h >= dmin && h <= dmax && d >= 0 && d <= 2*h+12 {
+				pd[a][b], pd[b][a] = d, d
+			}
+		}
+	}
+	type set struct {
+		t [3]int
+		d int
+	}
+	var sets []set
+	if n == 2 {
+		for a := 0; a < m; a++ {
+			for b := a + 1; b < m; b++ {
+				if pd[a][b] >= 0 {
+					sets = append(sets, set{[3]int{a, b, 0}, pd[a][b]})
+				}
+			}
+		}
+	} else {
+		for a := 0; a < m; a++ {
+			for b := a + 1; b < m; b++ {
+				if pd[a][b] < 0 {
+					continue
+				}
+				for c := b + 1; c < m; c++ {
+					if pd[a][c] >= 0 && pd[b][c] >= 0 {
+						sets = append(sets, set{[3]int{a, b, c}, min(pd[a][b], pd[a][c], pd[b][c])})
+					}
+				}
+			}
+		}
+	}
+	if len(sets) == 0 {
+		return nil
+	}
+	score := func(d int) int { return -abs(d - tgt) }
+	best := score(sets[0].d)
+	for _, s := range sets {
+		best = max(best, score(s.d))
+	}
+	var bt [3]int
+	var bh uint64
+	found := false
+	for _, s := range sets {
+		if score(s.d) < best-4*W/125 {
+			continue
+		}
+		sum := 0
+		for j := 0; j < n; j++ {
+			sum += pool[s.t[j]] * (j + 1)
+		}
+		h := hsh(ss+1, sum, 0)
+		if !found || h < bh || (h == bh && lessT(s.t, bt, n)) {
+			found, bh, bt = true, h, s.t
+		}
+	}
+	out := make([]pt, n)
+	for j := 0; j < n; j++ {
+		out[j] = pt{pool[bt[j]] % W, pool[bt[j]] / W}
+	}
+	return out
+}
+
+func lessT(a, b [3]int, n int) bool {
+	for j := 0; j < n; j++ {
+		if a[j] != b[j] {
+			return a[j] < b[j]
+		}
+	}
+	return false
 }
 
 // ringPoint is the axial offset of the u-th node (0 <= u < 6d) of the hex ring of radius d.
@@ -343,17 +400,16 @@ func ringPoint(d, u int) (int, int) {
 func freeBlobs(cfg *Config, g *Geo, zb []int, starts []pt) []blob {
 	sl := cfg.Sliders
 	rg := &rng{cfg.sseed("blobs")}
-	n := ((sl["mountains"]*5 + rg.below(100)) / 100) * len(starts)
-	homes := n / 2
-	m2 := 14 * 14
+	n := mtChains(sl, rg, freeMtBoost) * len(starts)
+	homes := max(n/2, min(n, len(starts))) // every start gets a mountain near it even when there are few
 	W := g.W
 	var out []blob
 	var chains []int
 	cid := 0
 	zat := func(x, y int) int { return zb[(y+freeMargin)*(W+2*freeMargin)+x+freeMargin] }
 	for j := 0; j < n; j++ {
-		for try := 0; try < 60; try++ {
-			rad10 := rg.rangeInt(50+sl["mountain_size"]*3/10, 80+sl["mountain_size"]*5/10)
+		for try := 0; try < 150; try++ {
+			rad10 := mtRad10(sl, rg) * freeMtRad(sl) / 100
 			clen := 1 + rg.below(3)
 			dk := rg.below(6)
 			var q0, r0 int
@@ -368,7 +424,7 @@ func freeBlobs(cfg *Config, g *Geo, zb []int, starts []pt) []blob {
 				by := rg.rangeInt(6, W-7)
 				q0, r0 = toAxial(bx, by)
 			}
-			step := max(3, rad10/10)
+			step := mtStep(rad10)
 			added := 0
 			for k := 0; k < clen; k++ {
 				aq, ar := q0+dirs6[dk][0]*step*k, r0+dirs6[dk][1]*step*k
@@ -385,7 +441,7 @@ func freeBlobs(cfg *Config, g *Geo, zb []int, starts []pt) []blob {
 				}
 				if !stop {
 					for i, o := range out {
-						if chains[i] != cid && eis(aq-o.aq, ar-o.ar) < m2 {
+						if m := mtSep(rad10, o.rad10); chains[i] != cid && eis(aq-o.aq, ar-o.ar) < m*m {
 							stop = true
 							break
 						}
@@ -601,11 +657,28 @@ type accProblem struct {
 	a, b    int // missing: player, type; value: poorest, richest
 }
 
+// orePresent reports for every ore type whether it exists anywhere on the map: a type that exists nowhere (few or no mountains: the user's choice) is nobody's
+// advantage and not required.
+func orePresent(res map[int]uint32) [4]bool {
+	var p [4]bool
+	for _, v := range res {
+		for t, good := range oreGood {
+			if v == good {
+				p[t] = true
+			}
+		}
+	}
+	return p
+}
+
 // accessProblems are the hard gates of the access model.
-func accessProblems(acc []accP, tol int) []accProblem {
+func accessProblems(acc []accP, tol int, present [4]bool) []accProblem {
 	var pr []accProblem
 	for k, o := range acc {
 		for _, t := range [7]int{tCoal, tIron, tGold, tGranite, tRocks, tTrees, tCoast} {
+			if t < 4 && !present[t] {
+				continue
+			}
 			if o.reach[t] > accMaxD[t] {
 				pr = append(pr, accProblem{true, k, t})
 			}
@@ -676,7 +749,7 @@ func balanceFree(cfg *Config, g *Geo, pat []uint32, water, coastal []bool, res0,
 	}
 	for it := 0; it < 60; it++ {
 		acc := access(g, coastal, water, itemsOf(g, res, stones, trees, animals), dists)
-		pr := accessProblems(acc, tol)
+		pr := accessProblems(acc, tol, orePresent(res))
 		if len(pr) == 0 {
 			return res, acc, true
 		}
@@ -859,7 +932,7 @@ func balanceFree(cfg *Config, g *Geo, pat []uint32, water, coastal []bool, res0,
 		}
 	}
 	acc := access(g, coastal, water, itemsOf(g, res, stones, trees, animals), dists)
-	return res, acc, len(accessProblems(acc, tol)) == 0
+	return res, acc, len(accessProblems(acc, tol, orePresent(res))) == 0
 }
 
 func passableNodes(g *Geo, water []bool, grid []uint32) []bool {
@@ -962,7 +1035,7 @@ func freeReport(r *Result, rep Fairness) Fairness {
 	if spread(large) > freeRoomTol {
 		add("large building sites within reach differ")
 	}
-	for _, p := range accessProblems(acc, valueTol(cfg)) {
+	for _, p := range accessProblems(acc, valueTol(cfg), orePresent(r.Res)) {
 		if p.missing {
 			add("a player cannot reach " + typeName(p.b) + " within its distance")
 		} else {

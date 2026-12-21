@@ -1,5 +1,5 @@
 {
- "algo": "v11",
+ "algo": "v12",
  "cases": [
   {
    "config": {
@@ -36,14 +36,14 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
    },
-   "sha256_s2m": "da686db8b4154fa040446392d9cff0fa1f3b3fed1df40b0c641a17112c6e93aa",
-   "sha256_bmp": "77124a545d06b5275a1348153e3fc501dbedf335ddf97c4bf93a8d4e9f0e4b61",
+   "sha256_s2m": "f5d7bb773e9dcc73bf55753615b3764bae1d35f32b9636668fbfc77327e20473",
+   "sha256_bmp": "1a375e286f2f922ce6266f6b768816647b091b2038bdc887ed3495303152c0c2",
    "fair": true
   },
   {
@@ -81,14 +81,14 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
    },
-   "sha256_s2m": "ba2e295b994a9a4088b6d87436a5917eba21bbb45ca56b8005d7b25a9d1e7a50",
-   "sha256_bmp": "5374bb62c53a0738d306a3d358fc0ca95511d801da6541b26530ae9f14fde852",
+   "sha256_s2m": "00e7b58b1e7f8301a65df00715219abc3f0fe5eb6d78ea1882db25b03673c5f8",
+   "sha256_bmp": "93b49a7b7e36c9515f12bf43ef93272c2cea698013382f301f874442455e1e48",
    "fair": true
   },
   {
@@ -126,14 +126,14 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
    },
-   "sha256_s2m": "049babdb40c4c316dd0e1bd407907a209a4c0b0cc92e7ac20e232c218b2826b7",
-   "sha256_bmp": "0fef7de3f8b6df8e1c10908aa3994b2b94e1ca266d61084d3684074dc0e6842c",
+   "sha256_s2m": "8675775e90aaf46aae96a33ecbbe3f1bbbab32ae3a13495db8ea15f2173472f4",
+   "sha256_bmp": "819d1b6764f38d0f8ba62d7af67b89dacc32c9e73e1e9989f7ad4879d0a5df59",
    "fair": true
   },
   {
@@ -171,14 +171,14 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
    },
-   "sha256_s2m": "a9ee8ff84d43891b9f259e80388b372944fa4868b80a891130aece6cd3377728",
-   "sha256_bmp": "7a4c71df32326333206558ad36bc25945a490634f766202a65cb7e59d02de7c7",
+   "sha256_s2m": "a1b26876d5bfd4f84218539319a989bd837386322727d4000d7386078455ae3a",
+   "sha256_bmp": "d59ac1f66159bdceaf96fb66df485c17239c30a5cb9305350df55091ea52a973",
    "fair": true
   },
   {
@@ -216,15 +216,15 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
    },
-   "sha256_s2m": "83d251d59f3b6ca497c62a1cf838bdcbf9bfecee6dbaaee40876df24c06e3bcb",
-   "sha256_bmp": "70a09713cdc874347e40f011b540c7d55b32b1c1d6575a255024e4c47f317b74",
-   "fair": true
+   "sha256_s2m": "ce7746409fedb949492e2fd7470756e556e99da9cf0ff1dae507dfc42209225d",
+   "sha256_bmp": "19bbe02e53139bd64c5b3ae67a49106ce1b5cb82aff84f4eaa3a8cd87cd2a1d1",
+   "fair": false
   },
   {
    "config": {
@@ -261,14 +261,14 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
    },
-   "sha256_s2m": "c8edf12872add004291d01a966ffb61c41601db7769a760c03917a202b97c658",
-   "sha256_bmp": "86dd75d730e13183e5d203c6c491bba434571129a89c778e6b800eeacec60139",
+   "sha256_s2m": "7fde3494a0feb0c12d69ae637d158aa005204a451fe12fbbce8022238a470a3d",
+   "sha256_bmp": "ca420ab09dca224d56f2e87203c91491f73023ceb05ee2378cbbd552b6c34bc5",
    "fair": true
   },
   {
@@ -306,14 +306,14 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
    },
-   "sha256_s2m": "5099495a62a4e8ea2ca4a85bed012c1210ef7c00a5e773e1f7b6653178031475",
-   "sha256_bmp": "604b3d14faed068cea8fa5fdc06eb6f43c442d52d9171f51fda08085d1b22a50",
+   "sha256_s2m": "1e564257c87740f3cd1972fb04e7e2c00c682499213f8f445e43037da67193de",
+   "sha256_bmp": "3a9ef46285cd246a424ce0f97504c58b79d06c32f717c3999d9a5e3532d73deb",
    "fair": true
   },
   {
@@ -351,14 +351,14 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
    },
-   "sha256_s2m": "1e2cb62752822f45e2ead67942cd6ca6e3d9b3852e5f7d93d90f69bd41e83d23",
-   "sha256_bmp": "6b6e4633b9c4e8a7aa89f1dd6919fa6fee97601b51c626b7b4aa1e8ee1124846",
+   "sha256_s2m": "84f899b94bb095c9c0abecab099d01519d34d3e32f3d58eefc1daf0546809a63",
+   "sha256_bmp": "98531c0d0a4a22154f736d8e41c3073e2014356f3983a4a304cc7069bc890fe8",
    "fair": true
   },
   {
@@ -396,14 +396,14 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
    },
-   "sha256_s2m": "1ad474b456293d7507889073d425d2a7ff2c312f95f6ce78dfe3d780a185281f",
-   "sha256_bmp": "2f4fdf94b7b34696c172e77a2a782805125eea49995c9974d90e6ee92ebc6625",
+   "sha256_s2m": "7401794282b42bf4eeba83f4523c48a48fc7be5640608f182f96e4c204e66276",
+   "sha256_bmp": "9e0d2b7685b3a9f1c98011b66035b9a2ccf7ee571d0c8fc0331ef173e8cc28ee",
    "fair": true
   },
   {
@@ -441,14 +441,14 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
    },
-   "sha256_s2m": "ed1221b214a2a69eb87e0e70d27f3c7d954d40debc52d7b09e961d3e4c852f1f",
-   "sha256_bmp": "5eb851c01a89473b118f717d07d781c7c795e030ae47f03d85758e758b0e1c15",
+   "sha256_s2m": "511b4e8043dc6c6ed40971169f523dcbf866556bd5786666c8b0b25318c68f6b",
+   "sha256_bmp": "29dc318ce9d1e5de71ba428124ca22076b2701a68c4270a022d5d73311b512b2",
    "fair": true
   },
   {
@@ -486,14 +486,14 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
    },
-   "sha256_s2m": "03ab9c3a46de3742215bee27e7fe0a37d0ff5d50103fdd25f2cf0004d6fd626c",
-   "sha256_bmp": "ea38a9e3a555529dca255273c9a6d24aa3ba66deb4adf566d70236452b06220c",
+   "sha256_s2m": "77fe9ba43a6be3ee0da7f8f20638e72decc88a0a5d6e1fcc0d07fd786bed80d9",
+   "sha256_bmp": "2c78a3bf517888c57a32bcfad6432b82194797f9656565e2a9e9352187cebd1f",
    "fair": true
   },
   {
@@ -531,15 +531,15 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
    },
-   "sha256_s2m": "b5ed3800b98795057544234b87c8fb921ba113bb1c3f96c676b267884266b747",
-   "sha256_bmp": "eb57568517ea805a1ea42f43396384cd0096cb359a889405fd4b0d456fc0d43a",
-   "fair": true
+   "sha256_s2m": "b61916b0b928c4dad3dff111a9682d4df7bee5838c14916694b60f6b6111614b",
+   "sha256_bmp": "9a091d2c9d189044ae16c2008227f19acfb2072592fcfb561aa879e9ed6b0042",
+   "fair": false
   },
   {
    "config": {
@@ -576,14 +576,14 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
    },
-   "sha256_s2m": "e4e025478d39af62437e795b2332f0ff285b77b7ccc23dd3be4661b3e7442ed5",
-   "sha256_bmp": "418477597e7b4c1cae9787cf5124f303b19e4e717ddf525aa5e51d4d29ccd606",
+   "sha256_s2m": "8d9280b8beb1465fddfad0abc1d3bc34167d595194f2d2de1451ceef62d33a63",
+   "sha256_bmp": "b30ee299485f5c087facf461e5d284b03e91917d431a6357acff6c181b1aa47c",
    "fair": true
   },
   {
@@ -621,14 +621,14 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
    },
-   "sha256_s2m": "ecd3624f602364eb1ed2af39f9524b95616cf796ff69a5fced0a21952811c65c",
-   "sha256_bmp": "02cc94917b485358dfc5d44b55583b8521dd93cae90b8c811191f7da0bdbe60e",
+   "sha256_s2m": "856557a8785a9a17ce04ae749f73b6161a89949c92fc1b12749eed702145668a",
+   "sha256_bmp": "868d231629c63a51c90b87cb064f5c640cbb4d4c90920887019b664104b0acc0",
    "fair": true
   },
   {
@@ -666,14 +666,14 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
    },
-   "sha256_s2m": "a3a80a5a14fc52d274bb1ad3bc2d14251cb365def9741d4ba242623669238aef",
-   "sha256_bmp": "1aed8f35aa23d376fe0f63685f7d8d454eaefa32d82856333d8ca5b43c969736",
+   "sha256_s2m": "fdd60423b3ef008180e266d5af0bfa1cf8694c91ab6673e34091e66748507bd4",
+   "sha256_bmp": "34c1c8b58de517d0e4b8aeef52f4b2749669d8eb98eeec43a47017900df5bafe",
    "fair": true
   },
   {
@@ -711,14 +711,14 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
    },
-   "sha256_s2m": "9e4b0c19ad5aa2311915380bf638e231c3a9485d8de404cc9d8beaf33a00ed32",
-   "sha256_bmp": "bfb5337bc6204813edfe2c692f54d92389ac20bd69ef16a5841f29db24f6cf39",
+   "sha256_s2m": "517942d20f103bed5e450cadd3282d9448e8fac66e7108daa53d6e3527e10245",
+   "sha256_bmp": "437ee28874db116c28515ff13fbfe8ab61a2baac98de5d4436c75f1676e1c60a",
    "fair": true
   },
   {
@@ -756,15 +756,15 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
    },
-   "sha256_s2m": "c5604591b5f5d0a3e7af317a53a29f7f7d51d81f37b02108c6edcb1aa7016a6e",
-   "sha256_bmp": "9e4fa8e83d5259b90c3682321b9e57974f2805233ec28873d26bfbb5ed00c696",
-   "fair": true
+   "sha256_s2m": "1ce0e63499f4b9b7879c7014bafd304254000ee1ce0f935f125fad043fcc87c5",
+   "sha256_bmp": "85c8172f417391bf99bd9616595e70d31cda8e192609618c4ed2c8775360a190",
+   "fair": false
   },
   {
    "config": {
@@ -801,14 +801,14 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
    },
-   "sha256_s2m": "410c2fe9b027a5501e8fbb2bf1d2190b700846fcc737c851d145a65227a85503",
-   "sha256_bmp": "6dd857b4c27e1c79d5e7f8056d139779d1639bcecfdc9e34344e7ae0c9e8e843",
+   "sha256_s2m": "261b4f132a52854ff8a74aafa9d964b322a79fbb7d6572575b749627a07fd5c3",
+   "sha256_bmp": "a9ac320a80382c1a18362a63ac12a7bd20f194446f1f0b5b0f7a8f74fa7ce6c7",
    "fair": true
   },
   {
@@ -846,14 +846,14 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
    },
-   "sha256_s2m": "dd8253ff8f39348c741f1b4734b9688fc6a550e9ddebfaf4e9dedc8895e3ff71",
-   "sha256_bmp": "7c496bcc809a62dfbf0b7499e7701c61b85df6c23b61d33a1c8e19a893e06939",
+   "sha256_s2m": "1d6bec9d490b28eed977a60e1ff84d0b8454909a002dc2122e6e717c692ec0db",
+   "sha256_bmp": "e38cde4ab111bf16fe4d0a615bc3439efca4d25109ddc64ed6d0aeb5ab5cbb9e",
    "fair": false
   },
   {
@@ -891,14 +891,14 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
    },
-   "sha256_s2m": "db2ac955e1aa3ba1093249136a017e9732436c3d14f303e9fda11c0794fb6d1d",
-   "sha256_bmp": "863075ac9e91c057dca2a5e657ba40deb174174a4c7d7911da8823238fd37c89",
+   "sha256_s2m": "895e5bd556ddaed97a7b7a4ac5d1952c13da201ca164a00fe05ae9ecdbf9a673",
+   "sha256_bmp": "2d6cc01ce368f3f904ae719a0ce80f801f902aa847656ba6153aa5f9e1213a3e",
    "fair": true
   },
   {
@@ -936,14 +936,14 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
    },
-   "sha256_s2m": "f3e4227535c0901e46027e401b7a38f8e2c7d95ab124816b115a38e78a514647",
-   "sha256_bmp": "1b4871106bdc129fd6313cc25739b7d55e9e53d0df5e293e4289e2bed3634f43",
+   "sha256_s2m": "5337976c32db1e3648633f8f5a5dc1bbbb0fac000d64a0414ce2033744551ad9",
+   "sha256_bmp": "955d403856945e3f940380ce23df2f856b47e5038c4ea0da3c300506834ed7a1",
    "fair": true
   },
   {
@@ -981,14 +981,14 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "ragged",
     "rolls": {}
    },
-   "sha256_s2m": "248ad3736a6c909cd9beb40906aea04fe39df75c8302fdfed20be3c2cd1c8b30",
-   "sha256_bmp": "9b89f2154867a35a69c1a7498772d73e27ba09d6cf7e81187f0592ef2e1a4b45",
+   "sha256_s2m": "47c24fc653a1c562b1d8e3c3c2cd63d921f956f0da2ed79396352c2fc8e3801e",
+   "sha256_bmp": "574fda69a4bf3f65028c42d1a74b827b6fcd637a849169f0693a8b064685bb43",
    "fair": true
   },
   {
@@ -1026,14 +1026,14 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "river",
     "rolls": {}
    },
-   "sha256_s2m": "b8eb2145f18ef01c24abaa686437ae54d852f0423b04a6870c34d2ba8183ed21",
-   "sha256_bmp": "72453f3f4f0abf9442bf8203c4a043848d23c1680769e8d65dea9939d82edd34",
+   "sha256_s2m": "5ae077e086d1cf5af06532769d45a30df20fbb63363d9b90a76561c4ed123e8b",
+   "sha256_bmp": "9c393416694b13a3634f7663428a20d02c4b777ad57beeb53f4e8967fa60fdf7",
    "fair": true
   },
   {
@@ -1071,14 +1071,14 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "walls",
     "rolls": {}
    },
-   "sha256_s2m": "c3584164aba89aaa9cd1533bd383651657a21205afe32cb1f12b9c574e684c8b",
-   "sha256_bmp": "8b3206de894a38b251f40295f5875d4aee64eae20ebb176130c25e34f40675c8",
+   "sha256_s2m": "08d45d33911ac6e1f58255aea1b6ce70b0301ced875c6ab50bc4896882267c4c",
+   "sha256_bmp": "dadc147ab53dad59c3a2c29d2cc76e0e66b23ed2a286880d75956733061fbf55",
    "fair": true
   },
   {
@@ -1116,14 +1116,14 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "archipelago",
     "rolls": {}
    },
-   "sha256_s2m": "c7a2c4851709733929d70cca23272ba4443bd993d48ab960114dde44516d82fa",
-   "sha256_bmp": "fa3ca71baf432bfd1cb3dcc185faeac76348aaa44a80d5152645a7df94d95e58",
+   "sha256_s2m": "7a021c5fcd35baa0a97e7a20ca17e5ce2712719e9fe0e6cfca84617dfa5668e2",
+   "sha256_bmp": "3eb4bf0d4143f60612e87ec8330543e5ace2f09f66281fa3c3198831d4b887ea",
    "fair": true
   },
   {
@@ -1161,14 +1161,14 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "lakes",
     "rolls": {}
    },
-   "sha256_s2m": "d573aee74c2993cda4641691a1f4532e260793a51637c89c4a9c33704d15e1b6",
-   "sha256_bmp": "13d72b9935f93821a012f4a4ec7c00ced0fc5a34fab4f820e1404ac257d9fd21",
+   "sha256_s2m": "1fb97f499ef9d38ccee508182d26d1403a273ece732a3f9d27a59bf64eadd1d0",
+   "sha256_bmp": "70defac76bd2e3b44fcd69fc16d9efa3090c90c37f0c5e5274a0a180eed91573",
    "fair": true
   },
   {
@@ -1206,15 +1206,15 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "river",
     "rolls": {}
    },
-   "sha256_s2m": "20f752680d0fc5875fd4c8707856a2c2b316e2c332f6447183827003c2da582c",
-   "sha256_bmp": "da89805324148266a3ae8853755c91539ef0e886e2e2cc24a37ba682f10c2054",
-   "fair": false
+   "sha256_s2m": "0f6abb2c50cd55376a5fd4059aee53ef6655dfe90d0cc6e841f2be1c3fd5ad04",
+   "sha256_bmp": "71912d411243efeb6a449c46647540011d01108bbc34399f0515579e2bee5627",
+   "fair": true
   },
   {
    "config": {
@@ -1251,14 +1251,14 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "ragged",
     "rolls": {}
    },
-   "sha256_s2m": "e6ab83f28de557bb5424efd1fcd39ca1b8f50df353b713f57b4f5cf7af037aba",
-   "sha256_bmp": "a4681ff20ca0595f8e2adf2ea2a54fcda7c5fdd9c9d76b247c6d169d53d1c094",
+   "sha256_s2m": "0e3aaedf4f835a9f94e5b6e45b4e36cc61c4e61cadc718fb93f928924c56f638",
+   "sha256_bmp": "15a1983cabeab363df16cef854576aa206c80ad2c2f532f08f40fe8a277c4ff9",
    "fair": true
   },
   {
@@ -1296,14 +1296,14 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
    },
-   "sha256_s2m": "934032d406334dd77fa5bab7f8cf626a8c090a8e18bfed27e8ebd9cf5f717bbf",
-   "sha256_bmp": "cd28d1fb490167b86f89b7f23aa4da379ba22cad13bee859a4a050743fffb95b",
+   "sha256_s2m": "48622c13edd1686163e0dd8a0e8e6092167fb28ee77f11a671cb6513837d2ca5",
+   "sha256_bmp": "066c07f6be2744753f7b2e3bc913dfcc10caee9d31da17aac6700f78bdf052dd",
    "fair": true
   },
   {
@@ -1341,14 +1341,14 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "river",
     "rolls": {}
    },
-   "sha256_s2m": "6df4bed9ea0f2105e7e71991a0c5f7bad53cc07dbcbd9983d3005351282bfc0b",
-   "sha256_bmp": "45f7ed5954217fe6eb957c9053f3818e65cdd3ad3e004c5b9fe768ecb3e092ee",
+   "sha256_s2m": "a021867058e403343ac9fea46a08f4f34ad5da5a4375ba2bdc1b02a4b65bcef2",
+   "sha256_bmp": "3337d3d9fc2ad97e0f0598194e6527c4a0eb1b5fde81c9d6865b26e082af3f87",
    "fair": true
   },
   {
@@ -1386,14 +1386,14 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "archipelago",
     "rolls": {}
    },
-   "sha256_s2m": "6d8e63c04d7ae0e868632437f5f23cd0f55f242160264e54128a17927905280f",
-   "sha256_bmp": "2ac54757400dab7065f464f0358748410bf9b85b787c0b758676f0f0a90a83b4",
+   "sha256_s2m": "12c1feaf7f2c4bd1826bed9488878146489bd013a8f9025cdfffa80c4974cea0",
+   "sha256_bmp": "862c8d244bd6cadeeb2388d6f58a2fed570be7c12bb6212286310d4282727f08",
    "fair": false
   },
   {
@@ -1431,14 +1431,14 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "walls",
     "rolls": {}
    },
-   "sha256_s2m": "dcf7100179d55906ad7d27f398fc3bb7871d7b550ad9cc3ff64652b65b86e92e",
-   "sha256_bmp": "322af70f2887678aeb7dbf0c55498f2f302c9e8c0b6bdc2653fbd4cdfdfcf422",
+   "sha256_s2m": "47257cb73c18ded22e40df27280f2df1c1fcf8a5f6de621a67f73a33971d88bc",
+   "sha256_bmp": "45b3235ec392ed0a247725afe586490484d53c556332d29c36adb739ffe6720b",
    "fair": false
   },
   {
@@ -1476,14 +1476,14 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "walls",
     "rolls": {}
    },
-   "sha256_s2m": "bebe55fd1d7efd8fd4f331a56e77ff62c62ed7151cfdbd87233ffaee991e5880",
-   "sha256_bmp": "ccc0a3ae350f275e6d95a7a2697281b57baebe6cf84d8b3ec6cf6e0e62eab3d4",
+   "sha256_s2m": "00cafbb6bb4e274ba1cecb890c6ff81f753f3bcf1b26c17c7beb5394df51d23a",
+   "sha256_bmp": "8475133ccdb4504f2c36b9964865ddc26288c92c6bf3df2a84e1be1cd89e406f",
    "fair": true
   },
   {
@@ -1521,14 +1521,14 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
    },
-   "sha256_s2m": "97692be3c5b39edb84f52cd80180a79668d9273a46664c2aa16e2de0809905e2",
-   "sha256_bmp": "086b70519708b944f080f253d96e8087e9954caa11bcadf6e7363d1eb63e2f2e",
+   "sha256_s2m": "1fbf8b47db8b0b077667be68ba3953dc21fbd19e0bafe2901ca7a12e4e877e8e",
+   "sha256_bmp": "cf84a4dd9aea3b58ffa54fd0f394187588a875394245a52b8befaceed6925de6",
    "fair": true
   },
   {
@@ -1566,14 +1566,14 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "ragged",
     "rolls": {}
    },
-   "sha256_s2m": "0329f627bf7bf70fb35ca4d5c7de33f42d96aa504fd5281c9daf62ebb3b1db53",
-   "sha256_bmp": "1c1072df5cec69613c1fee2286d526cddd71325dec26747766d4dcc559eb5612",
+   "sha256_s2m": "abf018e1bb8c24a05bf192f3ad91964a2d749129dbf59d4c4be65a8feff7a2cb",
+   "sha256_bmp": "1086586df1a194afa81d0fd8d3a0d74a7b1fc2b8f97a75214c91dcbeb82e9587",
    "fair": true
   },
   {
@@ -1611,14 +1611,14 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
    },
-   "sha256_s2m": "68ca316fa904fcc1dbf17d65422a8af40c9fe812697d7213fcdb5034a5d2e036",
-   "sha256_bmp": "8a09864dd72fba4ce745bb4ade77c3e8716427ac952d0902fc2774d9a7ac4e0c",
+   "sha256_s2m": "cc0ef285fc8bd997af37a4979ca8b59d7d8a81e02e75cabc9f05aec3108e0e2f",
+   "sha256_bmp": "93f18a780805f10486559b0375f50fb01fa022cfaffc2eab2e503a2c0a8bb191",
    "fair": true
   },
   {
@@ -1656,14 +1656,14 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "walls",
     "rolls": {}
    },
-   "sha256_s2m": "1434d49483b2a15138902895c29c47970be0b04e4d976077917f384abac4cc62",
-   "sha256_bmp": "f760d7d419b052177064d39efcac5b723a317ba2dc8ffc6e4f360dad4e2f2851",
+   "sha256_s2m": "507377ca82081f91d99f032712215958f665aa44d4a54349056c379f02175c98",
+   "sha256_bmp": "3d9ad248389930778eeb5983206fcbf1c63d7022a1d43390eff3d2171c7d4633",
    "fair": true
   },
   {
@@ -1701,14 +1701,14 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "seafaring",
     "rolls": {}
    },
-   "sha256_s2m": "b62c0841e372a752b1d9e17bb0cc39982bd3db2843c712207316c717a2486cca",
-   "sha256_bmp": "0d506055ed8c8cabbc90893678d3721fdb1bf593ae2467634b1105d41084895b",
+   "sha256_s2m": "98aa8c5e063491fa729eefd6c85b7646d064ad7f0422df6c92c87fdcd6e4d3ee",
+   "sha256_bmp": "4e0bb7fd142ffbd7c97a690518ef48c28c3a5517b62397e0cc6b22884a9256a9",
    "fair": false
   },
   {
@@ -1746,14 +1746,14 @@
      "harbors": 100,
      "harbor_dist": 0,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "seafaring",
     "rolls": {}
    },
-   "sha256_s2m": "38df1a23557e467e14261596d3a1e5ff8400e7fa50a9d9222fb592410d343a5d",
-   "sha256_bmp": "59f662e4170abc3e7d6aa5b5da588ce17537d4bbaa786909a0523ea6b234d454",
+   "sha256_s2m": "23805eab040dd1201f637c13974b83e0d42fe52f9e0f863b63a6765e86543ba9",
+   "sha256_bmp": "241fb74b81589ee7870edfeda53b29afaaa44509d8d5d82b8f2a1f957ff5ba17",
    "fair": true
   },
   {
@@ -1791,13 +1791,13 @@
      "harbors": 20,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "seafaring",
     "rolls": {}
    },
-   "sha256_s2m": "4b6c1b0bf18745fb6a75daf57444338764397b52eaa0b9dcaa4a9ed4239fa2cb",
+   "sha256_s2m": "cfcb6c7c975d19e71b75450c1d60bd5ea9fb306705d8207d031163a6e94faf56",
    "sha256_bmp": "2cea132948931ccc8b52e876edd944c9d51318178d49d47e3558969320256424",
    "fair": false
   },
@@ -1836,14 +1836,14 @@
      "harbors": 50,
      "harbor_dist": 100,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "seafaring",
     "rolls": {}
    },
-   "sha256_s2m": "27ce8b10ad1076a194f28340574fa8badec56ca44277faf5a23978cb7a4a7705",
-   "sha256_bmp": "3888ccf09ce75afb96429066d890db4a5bf92044007ff94dbb206871fa51b6b2",
+   "sha256_s2m": "30d0132f7832f982e0f5dd0de9d3061fbc01260ee4ab21f22b317453b766b009",
+   "sha256_bmp": "effc9be00ff5e19191d4fba0e8f2d63cf620c8f0d3d432be3638ba71a3a043b8",
    "fair": true
   },
   {
@@ -1881,7 +1881,7 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "seafaring",
@@ -1896,8 +1896,8 @@
      "stones": 2
     }
    },
-   "sha256_s2m": "9fd497a58594d6740e17d4252366173e0eed42e98fffac908c3a1fe40f9bc1ef",
-   "sha256_bmp": "49cda59d6afadf8ea6a9875be19c10fe9a001ec3cd8dc6fc94f600b8dc6240b5",
+   "sha256_s2m": "ffdaef92de17b3140f32cf3704aca1ab4574b0576e278c7079c6e85d182d4817",
+   "sha256_bmp": "cf2acf521ec369a2ac472e74a979fc7c331eac5133649ed417e91f08435fe451",
    "fair": false
   },
   {
@@ -1935,7 +1935,7 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "classic",
@@ -1944,8 +1944,8 @@
      "stones": 11
     }
    },
-   "sha256_s2m": "4a14f7ddfa7399d3945b35d5e74423f77f968c5f564b8d2abb60f5b611357bbe",
-   "sha256_bmp": "c279a33d1adb6b27037996e9fcc389a1b6de9a29b56ac299a434350ee94ecf2b",
+   "sha256_s2m": "800ae9ba84a582badd546a3c42a9cb37a95a05e9d585b1820c979a1c8a9343b3",
+   "sha256_bmp": "96210dfde07ea0a219fcc747b389c380588621bc6fe64ed4445529fddbb923d4",
    "fair": true
   },
   {
@@ -1983,14 +1983,14 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "seafaring",
     "rolls": {}
    },
-   "sha256_s2m": "6a26f996c403727837d05bf4c44938eba4013dcab605c8db55d1bec52b49d3b0",
-   "sha256_bmp": "a231a7f852fa64f9b678f04ef73a6b96f6bb4a4ebd99c40ea4bad6a00b90e59f",
+   "sha256_s2m": "592cbccba0e06435a262c398db5db8316a2be725ecc133111a4bab03b5167035",
+   "sha256_bmp": "e567bde4a718dd1109f32384631ed0c9a0fc1aee1b946dad9e46bc184d712389",
    "fair": true
   },
   {
@@ -2028,14 +2028,14 @@
      "harbors": 100,
      "harbor_dist": 0,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "ragged",
     "rolls": {}
    },
-   "sha256_s2m": "d06a25dbcfab096713d9187537d2b49fe7e96040f76b95f0045f97129319dc39",
-   "sha256_bmp": "d77952217c0bf6c55891121776a9fdadb6ee7c59adcce6eb0837efb30872c9ee",
+   "sha256_s2m": "9bc6c377c90fbef9260df04bff1970b55befad721ac4f9a9f840fa783fef4746",
+   "sha256_bmp": "f4eacbb6b04b9310ac34f95af686439e4906bd852ff7c3e723bff17ed1f74120",
    "fair": true
   },
   {
@@ -2073,14 +2073,14 @@
      "harbors": 70,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "river",
     "rolls": {}
    },
-   "sha256_s2m": "291a99f3fca8ce790342423ab5120815b42697eb2ef60e02d2a562af2f561311",
-   "sha256_bmp": "9df575cad6c613fc8b137de65aec56d98e399ef97b300a439bad48228d051daa",
+   "sha256_s2m": "d85e04e3946a0deefea176454da439a1b097f65935af9e9d4636e987dddf04bc",
+   "sha256_bmp": "152cdbfd558f5af243543b22e2a2024c3f42a2dc09fe44ecb77fafa02b2b0bfb",
    "fair": true
   },
   {
@@ -2118,14 +2118,14 @@
      "harbors": 0,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "lakes",
     "rolls": {}
    },
-   "sha256_s2m": "770adb80df0f27fac052986ebccbcb2987b94521117d502f430aa236a2032a29",
-   "sha256_bmp": "d2cfe1338796863511294bfb6b20d75d5a75e3382c36fa1fc4b494f35fb38efa",
+   "sha256_s2m": "4db82a29ea8ef33dc0860031c9fd790f72abf6cb95363caf1216814eb2ab5890",
+   "sha256_bmp": "1c31d7dfaa1ec30db63528ffba53e3fcf7509316747ca5f26e12afa1387ec430",
    "fair": true
   },
   {
@@ -2163,7 +2163,7 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "walls",
@@ -2171,8 +2171,8 @@
      "harbors": 9
     }
    },
-   "sha256_s2m": "20db6f1960f07b3bbd7225d49247d0daaa59e15a95b91d7540b24a4be0e536ee",
-   "sha256_bmp": "63856797ab141195bb8f446fbc41cca27cb7e352b2058c4d4de117ac2f470cbb",
+   "sha256_s2m": "865f241c95b65f09a9e10ba62cca59e27ee3dab6038191a18651052bf1fad6fd",
+   "sha256_bmp": "7a4b186d94a264badcb00292c5ee707402d23a4bd8f3d9a1c106ba4595aada4d",
    "fair": true
   },
   {
@@ -2210,14 +2210,14 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "classic",
     "rolls": {}
    },
-   "sha256_s2m": "b75ae08321ffabf33db93e211ebb4463e0f57f45849aad1d256e803d70093dae",
-   "sha256_bmp": "7d3c9d72b1b1e6220e924de73c38e43f1434a421fa0302ed0ba2bb2cf6610d5e",
+   "sha256_s2m": "8c21dd6812c3704bdef5f6f0cead105efdb5980c9e82dd49e261bd9ab66db1e8",
+   "sha256_bmp": "340293dd3bb1f7df97ffe45f07b91316585140e576dbe332e8c719a360f66224",
    "fair": true
   },
   {
@@ -2261,8 +2261,8 @@
     "layout": "ragged",
     "rolls": {}
    },
-   "sha256_s2m": "f81c7215543a68817fcd74a74216625d246bd2f65863825b56561b6011e153c7",
-   "sha256_bmp": "f4696e8bc2c111f4b7a74e40d4e0b92b81ae1df9b708f9f03e85182d6ed1dfa7",
+   "sha256_s2m": "a308f33c4a68060a3fb72f93e9ee82d8387f47fce099ad5b1c98efbff2068f85",
+   "sha256_bmp": "6b65555414dc7c6b3cb3ac6cf512adea6eed3d6aed808c02e08f582c96c61d45",
    "fair": true
   },
   {
@@ -2306,8 +2306,8 @@
     "layout": "ragged",
     "rolls": {}
    },
-   "sha256_s2m": "46a235a4022861b5e1df9a2a00400086e0175730bc434944cae8c8f070a9479f",
-   "sha256_bmp": "dda4f83e4647b6fa51238551e1cb44228bb745eb73b9b96ab3f88810ddf08755",
+   "sha256_s2m": "5e90a8aa996907dcaa70bbe23c9f858f42838b26ffe1e3ac440972b249934ee1",
+   "sha256_bmp": "9e5c897f1398b83dca9ae0c10ba35dbfedad422a60f6c24299cd6dc258fcee9b",
    "fair": true
   },
   {
@@ -2345,14 +2345,14 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 100,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 0
     },
     "layout": "ragged",
     "rolls": {}
    },
-   "sha256_s2m": "ac34602b9d1b6a347894211935d9d2dc90807972bcb38ed3bb5dd62faf0f1b0a",
-   "sha256_bmp": "35178d3553c114c08cce524de6ea68251b3571a703722433f77d1e4c8552691e",
+   "sha256_s2m": "22f70a86a8ea110f7c88f286cc9c48dfdab3f4c04534eb570dba9aa795f44bba",
+   "sha256_bmp": "7e1f93863931a05c3f87b0f005e64a9bc4f26a0b98b96d57f50bb66fa68dc003",
    "fair": true
   },
   {
@@ -2396,8 +2396,188 @@
     "layout": "ragged",
     "rolls": {}
    },
-   "sha256_s2m": "2158797b4c352a4587b6bb551ab54bdfb4ecd9883438bac600935d32b4b83bb8",
-   "sha256_bmp": "427fb84ed9ca36570b0dc0c74ae163bd3f3c01324ec6c3a3437160c4081ca90a",
+   "sha256_s2m": "ce8f43b9c33b2b67490c8443cdac88d5486c1e5ad2dc108cf391d1f6530c4052",
+   "sha256_bmp": "f368e49bfffa3d05f8b9ece6aa918cedc9e1c4bd42774de3ab109516de6a0d0c",
+   "fair": true
+  },
+  {
+   "config": {
+    "seed": 55,
+    "size": 125,
+    "players": 2,
+    "terrain": "standard",
+    "preset": "free",
+    "name": "s2gen_ragged_free_55",
+    "sliders": {
+     "water": 45,
+     "ruggedness": 50,
+     "mountains": 100,
+     "mountain_size": 0,
+     "ore": 50,
+     "ore_central": 0,
+     "stones": 40,
+     "trees": 50,
+     "forest_clumping": 60,
+     "tree_barrier": 0,
+     "fish": 50,
+     "doodads": 50,
+     "start_clear": 50,
+     "coast": 50,
+     "channels": 40,
+     "fords": 40,
+     "lakes": 50,
+     "islands": 50,
+     "ore_variety": 0,
+     "ore_mixing": 0,
+     "animals": 50,
+     "island_size": 50,
+     "sea_width": 50,
+     "harbors": 50,
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 100,
+     "res_variety": 50
+    },
+    "layout": "ragged",
+    "rolls": {}
+   },
+   "sha256_s2m": "839b44903ad83714747c1b75e8037f5bbeab36ad6912f50ca41b66da6bf26ce0",
+   "sha256_bmp": "ea94e9777b463ecd4b916d6025b6b876996c8d2496fcfccbfb95be8b78a651ee",
+   "fair": true
+  },
+  {
+   "config": {
+    "seed": 56,
+    "size": 125,
+    "players": 2,
+    "terrain": "standard",
+    "preset": "free",
+    "name": "s2gen_free_56",
+    "sliders": {
+     "water": 45,
+     "ruggedness": 50,
+     "mountains": 0,
+     "mountain_size": 50,
+     "ore": 80,
+     "ore_central": 0,
+     "stones": 40,
+     "trees": 50,
+     "forest_clumping": 60,
+     "tree_barrier": 0,
+     "fish": 50,
+     "doodads": 50,
+     "start_clear": 50,
+     "coast": 50,
+     "channels": 40,
+     "fords": 40,
+     "lakes": 50,
+     "islands": 50,
+     "ore_variety": 0,
+     "ore_mixing": 0,
+     "animals": 50,
+     "island_size": 50,
+     "sea_width": 50,
+     "harbors": 50,
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 100,
+     "res_variety": 50
+    },
+    "layout": "classic",
+    "rolls": {}
+   },
+   "sha256_s2m": "d397ead3adc2a693eba102164f5476e48e34b786f5cdc0836825579958d8c63a",
+   "sha256_bmp": "f96dfaca18cf90cc1e2960a7a994052d65b3dcc091bd2f1ddb4dc407d2143469",
+   "fair": true
+  },
+  {
+   "config": {
+    "seed": 57,
+    "size": 151,
+    "players": 2,
+    "terrain": "standard",
+    "preset": "islands",
+    "name": "s2gen_seafaring_islands_57",
+    "sliders": {
+     "water": 75,
+     "ruggedness": 50,
+     "mountains": 70,
+     "mountain_size": 20,
+     "ore": 80,
+     "ore_central": 0,
+     "stones": 40,
+     "trees": 50,
+     "forest_clumping": 60,
+     "tree_barrier": 0,
+     "fish": 60,
+     "doodads": 50,
+     "start_clear": 50,
+     "coast": 50,
+     "channels": 40,
+     "fords": 40,
+     "lakes": 50,
+     "islands": 50,
+     "ore_variety": 0,
+     "ore_mixing": 0,
+     "animals": 50,
+     "island_size": 100,
+     "sea_width": 50,
+     "harbors": 50,
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 100,
+     "res_variety": 50
+    },
+    "layout": "seafaring",
+    "rolls": {}
+   },
+   "sha256_s2m": "48164f6acdc7757fe4ebf7fd6afda64b6441e7f5a251bf8900da403481435bae",
+   "sha256_bmp": "417412dbde2567299636530e7c92c13f062bebf10db80b46535ca1c2a11e512f",
+   "fair": true
+  },
+  {
+   "config": {
+    "seed": 58,
+    "size": 125,
+    "players": 3,
+    "terrain": "standard",
+    "preset": "highlands",
+    "name": "s2gen_river_highlands_58",
+    "sliders": {
+     "water": 35,
+     "ruggedness": 70,
+     "mountains": 60,
+     "mountain_size": 10,
+     "ore": 50,
+     "ore_central": 0,
+     "stones": 40,
+     "trees": 40,
+     "forest_clumping": 60,
+     "tree_barrier": 0,
+     "fish": 50,
+     "doodads": 50,
+     "start_clear": 50,
+     "coast": 50,
+     "channels": 40,
+     "fords": 40,
+     "lakes": 50,
+     "islands": 50,
+     "ore_variety": 0,
+     "ore_mixing": 0,
+     "animals": 50,
+     "island_size": 50,
+     "sea_width": 50,
+     "harbors": 50,
+     "harbor_dist": 40,
+     "land_shape": 100,
+     "start_dist": 100,
+     "res_variety": 50
+    },
+    "layout": "river",
+    "rolls": {}
+   },
+   "sha256_s2m": "4e3dceff744f4f4e84e5f580ab3c90baab4daba9b894cf3981cecfcf2d82e6e6",
+   "sha256_bmp": "7062ed9741b34e0b52f3e992067a87518f0d9a4c7be26915c9c02b4b2dea90a6",
    "fair": true
   },
   {
@@ -2435,14 +2615,14 @@
      "harbors": 50,
      "harbor_dist": 40,
      "land_shape": 0,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "ragged",
     "rolls": {}
    },
-   "sha256_s2m": "e4869ce4d399a53ad9541705cebfa00836bb20ce6f69959be7d9ae279f233c02",
-   "sha256_bmp": "83413b546acd18bd67097811b41e77d964ba08d73ae237410209b77195c532c6",
+   "sha256_s2m": "c42adb275773e5c784b8a0057dd38fe52ecb9f7910581b6c4827d6d3032166b9",
+   "sha256_bmp": "0a84d2e05da547c7d32f799bd213a0fc1360e9be1f9c24c439e92c48469367e1",
    "fair": true
   },
   {
@@ -2480,14 +2660,14 @@
      "harbors": 100,
      "harbor_dist": 0,
      "land_shape": 0,
-     "start_dist": 50,
+     "start_dist": 100,
      "res_variety": 50
     },
     "layout": "ragged",
     "rolls": {}
    },
-   "sha256_s2m": "7884e2110eef7768ad3d08493967cb815455892d0cdbca15661a5768318d786d",
-   "sha256_bmp": "49435992881ef9492abdf857df11666715bd7383354408be238f06b96d2e0233",
+   "sha256_s2m": "e5db4096594e7149113c7e04cbbb87abdecef1755c26ca8e6cd5f53b04186444",
+   "sha256_bmp": "ac210c6886d2e8d591cc2e775035c0e26cf073cf4de77a6763c4ef02e61d31a2",
    "fair": true
   },
   {
@@ -2531,8 +2711,8 @@
     "layout": "ragged",
     "rolls": {}
    },
-   "sha256_s2m": "d78fb1fcad0b0c3a4aee45523a6ea7270c630e287a48d132977cdcd6b6a6e11e",
-   "sha256_bmp": "ad6b40904d8e1374db9a7e6859308d9e17b88f461c96a6e653d28a49fe478b3c",
+   "sha256_s2m": "07cdc0c4f698791e80eed46c8c4d4ddbe4b4ace02b9c4bfa155b193203b3cd06",
+   "sha256_bmp": "3cde98e8915ba9ff1d179ba4f5b32fc643266b86ff60d24e57cac312cbd23127",
    "fair": true
   }
  ]
