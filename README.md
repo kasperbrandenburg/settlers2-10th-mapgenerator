@@ -13,11 +13,12 @@ and runs as **one small executable** for Windows, macOS and Linux — no install
 ![The generator: sliders, live preview, fairness report](docs/images/ui-seafaring.png)
 
 ## What it does
-* **Fair by construction.** Every player gets the same land, mountains, forests, rocks, ore, fish, animals and harbour options — mirrored (2 and 4 players) or rotated
+* **Fair by construction or by measurement.** In the mirrored layouts every player gets the same land, mountains, forests, rocks, ore, fish, animals and harbour options — mirrored (2 and 4 players) or rotated
   (3, 5, 6 players). A strict gate measures it (the original maps are 4–100 % unbalanced, median 60 %; ours are 0–4 %) and refuses to export a map that is not fair.
   *Equal opportunity, not equal outcome:* neutral islands may differ, the home land never.
+* **Free layout for 2 and 3 players (new in 0.2.0).** On the ragged continent the land is *not* a mirror copy: asymmetric coasts, bays and mountains, start positions far apart (a *Start distance* slider), and fairness by an access model — every player reaches every ore, stone, wood, fish/animals and the coast within a distance and gets a comparable weighted value, shown as a per-player table and a balance score. *Land shape = Mirrored (exact)* gives the strict copies back.
 * **2–6 players, sizes 81–255**, seven layouts (round island, ragged continent, river land, archipelago, lake district, mountain borders, seafaring) and presets
-  (Islands, Continent, Highlands, Gold Rush, In the Woods …), 20+ sliders, four terrain families (only the summer family has been played in the game; the others are experimental).
+  (Islands, Continent, Highlands, Gold Rush, In the Woods …), 20+ sliders (the *Mountains* and *Mountain size* sliders set the number and size of the mountains; neutral islands of the Seafaring layout get mountains with ore), four terrain families (only the summer family has been played in the game; the others are experimental).
   How much of this has been tried in the game itself is listed honestly under [Status](#status-and-known-limits).
 * **Harbours and seafaring.** Every layout gets anchor pads on the coast (the game's harbour sites) with a cleared, buildable area around each; the *Seafaring* layout adds neutral
   islands with resources and a deep sea. The harbour data the generator writes was confirmed in the game on a research test map (harbour, shipyard, ship, expedition, goods shipped to
@@ -57,7 +58,7 @@ sh build.sh                      # release archives for all platforms + SHA256SU
 The Python reference implementation (`tools/s2m_gen5.py`, standard library only) is the specification; `python3 tools/s2m_golden.py` checks it against the golden hashes.
 
 ## Status and known limits
-Version 0.1.1 is the first public release. **It has only been partly tested in the game itself** — here is exactly what is known.
+Version 0.2.0 (algorithm v12). **It has only been partly tested in the game itself** — here is exactly what is known.
 
 **How maps are checked.** The generator validates every map it writes (symmetry and fairness gate, building sites, resources, harbour room). On top of that the author has run representative
 maps — every layout, player counts 2–6, several sizes, the harbour and seafaring features — through the **original map editor** (Map Validation: 0 items; Statistics compared with the
@@ -68,6 +69,8 @@ generator's prediction; re-saving keeps every field). The editor is *not* run on
 * Maps with ore patches, rocks and animals (an earlier algorithm version) were played and commented on.
 * On a research test map built from the same data the generator writes now: harbour, shipyard, ship, expedition to another island, goods shipped across. Test maps of the archipelago layout were played in the same series.
 
+* The free layout (2 and 3 players), the far start positions and the new mountain sliders (0.2.0) were **play-tested by the project owner** with sets of maps and judged good enough for a release; no detailed per-map in-game log exists, so treat this as an approval, not a verified list. Editor checks (Map Validation 0 items, statistics, re-save) were done on representative maps.
+
 **Not yet confirmed in the game** (they pass the editor checks and may well work; reports welcome — see below): 3-, 5- and 6-player maps; the river, lake, ragged and mountain-border layouts and most
 sizes other than 125; maps made by the Seafaring layout itself and the harbour pads, clearings and building room in the other layouts; stable generation and the other changes of algorithm
 versions v8–v10; the newest thumbnail style in the skirmish menu; terrain families other than summer.
@@ -75,7 +78,8 @@ versions v8–v10; the newest thumbnail style in the skirmish menu; terrain fami
 **Other limits**
 * All executables are cross-compiled from the same code. The project owner ran the Windows build on their Windows PC (starts, UI, export, icon) and reports the Windows runtime test as done; the author ran the macOS builds on a Mac. The Linux binaries and Windows on ARM have not been run by anyone yet. CI runs the Go tests on Linux and Windows and the arm64 golden test under emulation (see [docs/release.md](docs/release.md)).
 * Seafaring is available for 2 and 4 players; 3/5/6 players are on the roadmap.
-* Maps made by an older version number are not reproducible by a newer one (the algorithm is versioned: the UI shows `algo vN`).
+* Maps made by an older version number are not reproducible by a newer one (the algorithm is versioned: the UI shows `algo vN`); 0.2.0 (algo v12) changes every map.
+* The free layout makes one landmass; 3 players on small sizes or with very much water are sometimes refused (try another seed); the river, archipelago, lake and wall layouts are mirrored-only.
 * **LAN mode** (`--lan`) has no authentication — use it on trusted home networks only ([SECURITY.md](SECURITY.md)).
 
 ## Help us test
